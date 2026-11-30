@@ -5,6 +5,10 @@
 (function () {
   "use strict";
 
+  var reduce =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   /* ── la ventana ────────────────────────────────────────────────
      Abre y cierra el panel. La ventana crece desde su esquina: el contenido
      está anclado a la derecha y no se reacomoda. */
@@ -110,13 +114,39 @@
   var player = new Audio();
   var players = Array.prototype.slice.call(document.querySelectorAll("[data-play]"));
   var activeBtn = null;
+  var heroBtn = document.querySelector(".say-btn");
+  var heroSprite = document.querySelector(".sprite");
+  var HERO_FACE = "assets/avatar/idle.webp";
+  var SPEAK_FACE = "assets/avatar/talking.webp";
 
-  function resetBtn() {
-    if (!activeBtn) return;
-    activeBtn.classList.remove("is-playing");
-    var label = activeBtn.querySelector("span");
-    if (label && activeBtn.classList.contains("say-btn")) label.textContent = "Hear her";
-    activeBtn = null;
+  /* El análisis de la voz: una sola cadena para todo. Los graves mueven el
+     polvo, el ecualizador y el aura. */
+  var audio = { ctx: null, analyser: null, bins: null, level: 0 };
+
+  function ensureAudio() {
+    if (audio.ctx) return;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      audio.ctx = new Ctx();
+      audio.analyser = audio.ctx.createAnalyser();
+      audio.analyser.fftSize = 256;
+      audio.analyser.smoothingTimeConstant = 0.72;
+      audio.bins = new Uint8Array(audio.analyser.frequencyBinCount);
+      var src = audio.ctx.createMediaElementSource(player);
+      src.connect(audio.analyser);
+      audio.analyser.connect(audio.ctx.destination);
+    } catch (e) {
+      audio.ctx = null;
+    }
+  }
+
+  function resetBtn(btn) {
+    if (!btn) return;
+    btn.classList.remove("is-playing");
+    var label = btn.querySelector(".lbl");
+    if (label) label.textContent = "Hear her";
+    if (btn === heroBtn && heroSprite) heroSprite.setAttribute("src", HERO_FACE);
   }
 
   function play(btn) {
@@ -127,23 +157,33 @@
       return;
     }
 
-    resetBtn();
+    resetBtn(activeBtn);
+    ensureAudio();
+    if (audio.ctx && audio.ctx.state === "suspended") audio.ctx.resume();
+
     activeBtn = btn;
     btn.classList.add("is-playing");
-    var label = btn.querySelector("span");
-    if (label && btn.classList.contains("say-btn")) label.textContent = "Playing";
+    var label = btn.querySelector(".lbl");
+    if (label) label.textContent = "Playing";
+    if (btn === heroBtn && heroSprite) heroSprite.setAttribute("src", SPEAK_FACE);
 
     player.src = src;
     player.play().catch(function () {
-      /* Autoplay bloqueado o archivo ausente: el botón vuelve a su estado. */
-      resetBtn();
+      resetBtn(activeBtn);
+      activeBtn = null;
     });
   }
 
-  player.addEventListener("ended", resetBtn);
+  player.addEventListener("ended", function () {
+    resetBtn(activeBtn);
+    activeBtn = null;
+  });
+
   player.addEventListener("pause", function () {
-    var label = activeBtn && activeBtn.querySelector("span");
-    if (label && activeBtn.classList.contains("say-btn")) label.textContent = "Hear her";
+    if (player.ended) return;
+    var label = activeBtn && activeBtn.querySelector(".lbl");
+    if (label) label.textContent = "Hear her";
+    if (activeBtn === heroBtn && heroSprite) heroSprite.setAttribute("src", HERO_FACE);
   });
 
   players.forEach(function (btn) {
@@ -151,6 +191,166 @@
       play(btn);
     });
   });
+
+  /* ── la sala ───────────────────────────────────────────────────
+     Polvo en el aire, a la deriva, y un aura que sale de ella. Las dos cosas
+     suben con el nivel de la voz: cuando habla, la página se ilumina. */
+
+  (function room() {
+    var canvas = document.getElementById("room");
+    if (!canvas || !canvas.getContext) return;
+
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    var wave = document.getElementById("wave");
+    var wctx = wave && wave.getContext ? wave.getContext("2d") : null;
+
+    var dpr = 1;
+    var W = 0;
+    var H = 0;
+    var motes = [];
+    var t = 0;
+    var last = 0;
+
+    function seed(m) {
+      m.x = Math.random() * W;
+      m.y = Math.random() * H;
+      m.r = 0.6 + Math.random() * 1.4;
+      m.vy = 3 + Math.random() * 9;
+      m.ph = Math.random() * 6.2832;
+      m.a = 0.05 + Math.random() * 0.17;
+      m.teal = Math.random() < 0.55;
+      return m;
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var want = Math.round(((W * H) / 1e6) * 105);
+      while (motes.length > want) motes.pop();
+      while (motes.length < want) motes.push(seed({}));
+
+      if (wctx && wave) {
+        wave.width = Math.round(wave.clientWidth * dpr);
+        wave.height = Math.round(wave.clientHeight * dpr);
+        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      if (reduce) draw(0);
+    }
+
+    function level() {
+      if (!audio.analyser) {
+        audio.level *= 0.94;
+        return audio.level;
+      }
+      audio.analyser.getByteFrequencyData(audio.bins);
+      var sum = 0;
+      for (var i = 0; i < audio.bins.length; i++) sum += audio.bins[i];
+      var now = sum / audio.bins.length / 255;
+      audio.level += (now - audio.level) * 0.18;
+      return audio.level;
+    }
+
+    function draw(dt) {
+      var lvl = level();
+      var boost = 1 + lvl * 2.4;
+
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < motes.length; i++) {
+        var m = motes[i];
+        m.y -= (m.vy * dt) / 1000;
+        m.x += Math.sin(t * 0.5 + m.ph) * 0.22;
+        if (m.y < -12) {
+          m.y = H + 12;
+          m.x = Math.random() * W;
+        }
+        ctx.beginPath();
+        ctx.fillStyle = m.teal
+          ? "rgba(46,196,182," + (m.a * boost).toFixed(3) + ")"
+          : "rgba(227,235,240," + (m.a * 0.5 * boost).toFixed(3) + ")";
+        ctx.arc(m.x, m.y, m.r, 0, 6.2832);
+        ctx.fill();
+      }
+
+      /* Ecualizador del botón que está sonando. */
+      if (activeBtn) {
+        var bars = activeBtn.querySelectorAll(".eq i");
+        for (var b = 0; b < bars.length; b++) {
+          var v = audio.bins
+            ? (audio.bins[Math.min(audio.bins.length - 1, 2 + b * 3)] || 0) / 255
+            : lvl;
+          var val = Math.max(0.14, Math.min(1, v * (1 + b * 0.32)));
+          bars[b].style.transform = "scaleY(" + val.toFixed(3) + ")";
+        }
+      }
+
+      /* La onda: una curva continua que respira sola y se abre con la voz. */
+      if (wctx && wave && wave.clientWidth) {
+        var ww = wave.clientWidth;
+        var wh = wave.clientHeight;
+        wctx.clearRect(0, 0, ww, wh);
+        var mid = wh * 0.52;
+        var amp = 18 + lvl * 62;
+        var step = 4;
+
+        function yAt(x) {
+          var env = Math.sin((x / ww) * Math.PI);
+          env = Math.pow(env, 0.55);
+          var v =
+            Math.sin(x * 0.0042 + t * 1.15) * 0.42 +
+            Math.sin(x * 0.0115 - t * 0.72) * 0.24 +
+            Math.sin(x * 0.0018 + t * 0.38) * 0.34;
+          return mid + v * env * amp;
+        }
+
+        wctx.beginPath();
+        wctx.moveTo(0, yAt(0));
+        for (var x = step; x <= ww; x += step) wctx.lineTo(x, yAt(x));
+        for (var x2 = ww; x2 >= 0; x2 -= step) wctx.lineTo(x2, mid - (yAt(x2) - mid));
+        wctx.closePath();
+        wctx.fillStyle = "rgba(46,196,182,0.075)";
+        wctx.fill();
+
+        wctx.beginPath();
+        wctx.moveTo(0, yAt(0));
+        for (var x3 = step; x3 <= ww; x3 += step) wctx.lineTo(x3, yAt(x3));
+        wctx.strokeStyle = "rgba(46,196,182,0.42)";
+        wctx.lineWidth = 1;
+        wctx.stroke();
+      }
+    }
+
+    function frame(now) {
+      if (!last) last = now;
+      var dt = Math.min(now - last, 60);
+      last = now;
+      t += dt / 1000;
+      draw(dt);
+      window.requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    if (reduce) {
+      draw(0);
+    } else {
+      window.requestAnimationFrame(frame);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      last = 0;
+    });
+  })();
 
   /* ── instalación ───────────────────────────────────────────────
      Cada pestaña escribe el comando real del README. Sin JS queda AppImage. */

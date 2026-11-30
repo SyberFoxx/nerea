@@ -22,6 +22,10 @@ lines stay in Spanish, which is the product itself.
 - **S6** No console errors, no failed requests, no horizontal overflow at 320,
   390, 768, 1440. `prefers-reduced-motion` respected, keyboard reachable.
 - **S7** Social card 1200×630 in `site/og.png`.
+- **S8** The page breathes: dust drifting behind everything and a voice wave
+  under the hero, both audio-reactive, with her sprite switching to `talking`
+  while a line plays. Six voice lines with Japanese, Spanish and English, each
+  with its own equaliser. Quiet with `prefers-reduced-motion`.
 
 ## Tasks
 
@@ -42,3 +46,8 @@ lines stay in Spanish, which is the product itself.
 - **L3** The user's captures were not used. The sprites are better than a GIF
   (crisp at any density, they cross-fade, and they are the app's own files), and
   the voice samples are already in the repository.
+- **L4** «me encanta ahora solo falta dinamismo […] que en los dialogos sea en
+  ingles para escuchar la voz y puedas escuchar mas de 1 audio de su voz […] la
+  gente come mucho por los ojos». Seis líneas del banco con japonés, español e
+  inglés; glosas en el chat; polvo y onda de voz con analizador de WebAudio. El
+  chat demo se agrandó para que las glosas no se corten.
