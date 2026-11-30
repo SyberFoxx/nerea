@@ -36,6 +36,9 @@
   </head>
 
   <body>
+    <!-- El polvo de la sala: la capa que hace que la página respire. -->
+    <canvas id="room" aria-hidden="true"></canvas>
+
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="nav">
@@ -113,8 +116,9 @@
             <!-- Su voz real, con el subtítulo que la app muestra en pantalla. -->
             <div class="say">
               <button class="say-btn" type="button" data-play="assets/voice/idle-01.mp3" aria-label="Play her voice">
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
-                <span>Hear her</span>
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="lbl">Hear her</span>
               </button>
               <p class="say-line">
                 <span class="ja">……まだそこにいる？私の竜。</span>
@@ -133,6 +137,9 @@
             </figcaption>
           </figure>
         </div>
+
+        <!-- Su voz, debajo del hero: la onda se mueve sola y se abre cuando habla. -->
+        <canvas id="wave" aria-hidden="true"></canvas>
       </section>
 
       <div class="wrap pair">
@@ -171,14 +178,22 @@
                     <span class="chat-x" aria-hidden="true">×</span>
                   </div>
                   <div class="chat-log">
-                    <p class="msg me">¿Terminaste con el informe?</p>
-                    <p class="msg her">
-                      Vaya, vaya. Lo dejé impecable, mi dragón. Revisé las tablas y te marqué dos
-                      que no cuadraban.
+                    <p class="msg me">
+                      ¿Terminaste con el informe?
+                      <span class="gloss">Did you finish the report?</span>
                     </p>
-                    <p class="msg me">¿Y la cita del capítulo siete?</p>
                     <p class="msg her">
-                      Corregida. Usé la edición que me pasaste, no la de internet.
+                      Vaya, vaya. Lo dejé impecable, mi dragón. Te marqué dos tablas que no
+                      cuadraban.
+                      <span class="gloss">Well, well. Left it spotless, my dragon. I flagged two tables that didn't add up.</span>
+                    </p>
+                    <p class="msg me">
+                      ¿Y la cita del capítulo siete?
+                      <span class="gloss">And the quote from chapter seven?</span>
+                    </p>
+                    <p class="msg her">
+                      Corregida. Usé la edición que me pasaste.
+                      <span class="gloss">Fixed. I used the edition you gave me.</span>
                     </p>
                   </div>
                   <div class="chat-field">Decile algo…</div>
@@ -268,29 +283,87 @@
             </header>
             <p class="lead">
               Eighty-four lines recorded with a cloned voice, and the engine that speaks them
-              locally. The subtitle stays on screen in Spanish, because that is how she writes.
+              locally. Six of them, across her whole register: the greeting, the tease, the
+              jealousy, the laugh and the line she is embarrassed by. Spanish stays on the screen
+              because that is how she writes; the English is for you.
             </p>
 
             <div class="lines">
               <div class="line">
                 <button class="line-play" type="button" data-play="assets/voice/idle-01.mp3" aria-label="Play this line">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 </button>
                 <div>
                   <p class="ja">……まだそこにいる？私の竜。</p>
                   <p class="es">…Che, ¿seguís ahí? Mi dragón.</p>
+                  <p class="en">…Hey, are you still there? My dragon.</p>
                   <p class="mono-note">idle_01 · 2.1 s</p>
                 </div>
               </div>
 
               <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/boot-02.mp3" aria-label="Play this line">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </button>
+                <div>
+                  <p class="ja">あら、来たのね。今日はどんな一日にする？</p>
+                  <p class="es">Ara, llegaste. ¿Qué hacemos con el día de hoy?</p>
+                  <p class="en">Ara, you're here. What shall we do with today?</p>
+                  <p class="mono-note">boot_02 · 5.5 s</p>
+                </div>
+              </div>
+
+              <div class="line">
                 <button class="line-play" type="button" data-play="assets/voice/laugh-04.mp3" aria-label="Play this line">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 </button>
                 <div>
                   <p class="ja">あらあら、笑わせてくれたわね。</p>
                   <p class="es">Ara ara, me hiciste reír.</p>
+                  <p class="en">Ara ara, you made me laugh.</p>
                   <p class="mono-note">laugh_04 · 2.1 s</p>
+                </div>
+              </div>
+
+              <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/tease-01.mp3" aria-label="Play this line">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </button>
+                <div>
+                  <p class="ja">あらあら、また間違えたの？どうしようもない子ね。</p>
+                  <p class="es">Ara ara, ¿te equivocaste otra vez? Qué caso perdido.</p>
+                  <p class="en">Ara ara, wrong again? What a hopeless case.</p>
+                  <p class="mono-note">tease_01 · 5.1 s</p>
+                </div>
+              </div>
+
+              <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/jealous-01.mp3" aria-label="Play this line">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </button>
+                <div>
+                  <p class="ja">……ねえ、その女、誰？</p>
+                  <p class="es">…Che, esa mujer, ¿quién es?</p>
+                  <p class="en">…Hey, that woman. Who is she?</p>
+                  <p class="mono-note">jealous_01 · 3.4 s</p>
+                </div>
+              </div>
+
+              <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/affection-05.mp3" aria-label="Play this line">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  <span class="eq" data-eq aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </button>
+                <div>
+                  <p class="ja">……愛してる。言わせないで、恥ずかしいから。</p>
+                  <p class="es">…Te amo. No me hagas decirlo, me da vergüenza.</p>
+                  <p class="en">…I love you. Don't make me say it, it's embarrassing.</p>
+                  <p class="mono-note">affection_05 · 4.6 s</p>
                 </div>
               </div>
             </div>

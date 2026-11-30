@@ -137,6 +137,41 @@ kbd {
   color: var(--text);
 }
 
+
+/* ── la sala ──────────────────────────────────────────────────── */
+
+/* Polvo en el aire: una capa fija, muy tenue, que se mueve sola y se
+   ilumina cuando ella habla. */
+#room {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+main,
+.nav,
+.foot {
+  position: relative;
+  z-index: 1;
+}
+
+/* La onda de su voz, al pie del hero y a sangre. No pasa por encima de nada:
+   es un registro más de la página, como el suelo de una habitación. */
+#wave {
+  display: block;
+  width: 100%;
+  height: 150px;
+  margin-top: 4px;
+}
+
+.sprite {
+  position: relative;
+  z-index: 1;
+}
+
 /* ── navegación ───────────────────────────────────────────────── */
 
 .nav {
@@ -278,7 +313,7 @@ kbd {
 /* ── hero ─────────────────────────────────────────────────────── */
 
 .hero {
-  padding: 64px 0 24px;
+  padding: 48px 0 0;
 }
 
 .hero-grid {
@@ -379,10 +414,38 @@ h1 {
     background-color 0.15s;
 }
 
-.say-btn svg {
+.say-btn .ico {
   width: 12px;
   height: 12px;
   color: var(--accent);
+}
+
+/* El ecualizador ocupa el lugar del ícono mientras suena. */
+.eq {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+  color: var(--accent);
+}
+
+.eq i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleY(0.14);
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+[data-play].is-playing .ico {
+  display: none;
+}
+
+[data-play].is-playing .eq {
+  display: inline-flex;
 }
 
 .say-btn:hover {
@@ -425,7 +488,7 @@ h1 {
 .sprite-stack {
   position: relative;
   display: block;
-  height: 600px;
+  height: 528px;
 }
 
 .sprite {
@@ -585,7 +648,7 @@ h2 {
 
 .stage {
   position: relative;
-  height: 476px;
+  height: 540px;
   margin-top: 30px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -646,7 +709,7 @@ h2 {
 
 .win[aria-pressed="true"] {
   width: 604px;
-  height: 388px;
+  height: 462px;
 }
 
 .chat {
@@ -654,7 +717,7 @@ h2 {
   right: var(--her-w);
   bottom: 0;
   width: 428px;
-  height: 388px;
+  height: 462px;
   display: flex;
   flex-direction: column;
   opacity: 0;
@@ -704,7 +767,9 @@ h2 {
   flex-direction: column;
   gap: 9px;
   padding: 14px;
-  overflow: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 .msg {
@@ -729,6 +794,16 @@ h2 {
   border-left: 2px solid var(--accent);
   background: var(--panel-deep);
   color: var(--text);
+}
+
+/* La glosa: ella escribe en español y la página te lo traduce, como los
+   subtítulos que la app pone debajo de la voz. */
+.gloss {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--faint);
 }
 
 .chat-field {
@@ -919,9 +994,13 @@ h2 {
     background-color 0.15s;
 }
 
-.line-play svg {
+.line-play .ico {
   width: 13px;
   height: 13px;
+}
+
+.line-play .eq {
+  height: 14px;
 }
 
 .line-play:hover,
@@ -939,6 +1018,13 @@ h2 {
   margin-top: 3px;
   font-size: 16px;
   color: var(--text);
+}
+
+.line .en {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--faint);
 }
 
 .mono-note {
@@ -1234,6 +1320,24 @@ h2 {
 
 /* ── movimiento ───────────────────────────────────────────────── */
 
+/* Respira. Es una imagen fija y aun así se mueve: 5 px en nueve segundos, lo
+   justo para que no parezca una captura. */
+@keyframes breathe {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-5px) scale(1.006);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sprite,
+  .rail-img {
+    animation: breathe 9s ease-in-out infinite alternate;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rail-img,
   .win,
@@ -1305,12 +1409,12 @@ h2 {
 
   .win[aria-pressed="true"] {
     width: calc(100% - 48px);
-    height: 340px;
+    height: 400px;
   }
 
   .chat {
     width: calc(100% - var(--her-w));
-    height: 340px;
+    height: 400px;
   }
 }
 
@@ -1346,7 +1450,7 @@ h2 {
   }
 
   .stage {
-    height: 424px;
+    height: 480px;
   }
 
   :root {
