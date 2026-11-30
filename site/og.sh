@@ -13,6 +13,8 @@ cp "$root/site/og.html" "$work/index.html"
 mkdir -p "$work/avatar"
 cp "$root/site/assets/logo.webp" "$work/logo.webp"
 cp "$root/site/assets/avatar/hello.webp" "$work/avatar/hello.webp"
+mkdir -p "$work/fonts"
+cp "$root/site/assets/fonts/"*.woff2 "$work/fonts/"
 
 python3 - "$work" "$root/site/og.png" <<'PY'
 import sys

@@ -10,6 +10,20 @@
       para el estado `hello`. El texto va en el código.
     -->
     <style>
+      @font-face {
+        font-family: "Instrument Serif";
+        font-style: normal;
+        font-weight: 400;
+        src: url("fonts/instrument-serif-regular.woff2") format("woff2");
+      }
+
+      @font-face {
+        font-family: "Instrument Serif";
+        font-style: italic;
+        font-weight: 400;
+        src: url("fonts/instrument-serif-italic.woff2") format("woff2");
+      }
+
       :root {
         color-scheme: dark;
         --bg: #09090c;
@@ -18,7 +32,8 @@
         --text: #ecebf0;
         --muted: #a09aa8;
         --faint: #837c8c;
-        --accent: #2ec4b6;
+        --accent: #f0b98a;
+        --app: #2ec4b6;
       }
 
       * {
@@ -65,20 +80,27 @@
       }
 
       .brand span {
-        font-size: 30px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 36px;
+        font-weight: 400;
+        letter-spacing: 0.01em;
         text-transform: lowercase;
-        color: var(--accent);
+        color: var(--text);
       }
 
       h1 {
-        margin-top: 34px;
-        font-size: 54px;
-        line-height: 1.06;
-        letter-spacing: -0.03em;
-        font-weight: 600;
+        margin-top: 30px;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-size: 68px;
+        line-height: 0.98;
+        letter-spacing: -0.01em;
+        font-weight: 400;
         color: var(--text);
+      }
+
+      h1 em {
+        font-style: italic;
+        color: #c9c3d4;
       }
 
       .tagline {
@@ -137,7 +159,7 @@
         <span>nerea</span>
       </div>
 
-      <h1>She lives in the corner of your screen</h1>
+      <h1>She lives in the <em>corner of your screen</em></h1>
 
       <p class="tagline">
         Spanish text, a Japanese voice, and a memory that survives the restart.

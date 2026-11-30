@@ -67,3 +67,10 @@ lines stay in Spanish, which is the product itself.
   su paleta, el teal compite, el ámbar la hace resaltar más que ninguno. La luz
   de la habitación (polvo y onda) pasa a ámbar y el teal queda solo en botones,
   enlaces y rieles. El canvas lee el color de `--wave`.
+- **L7** «esos botones celestes […] el simple nombre de nerea […] un título con
+  un diseño genial […] los colorsitos que faltan». El botón pasa de teal a ámbar
+  (la luz de la habitación manda; el teal queda solo dentro de la ventana de la
+  app). El titular, el logotipo y los títulos de sección van en Instrument Serif
+  —servida desde `site/assets/fonts`, 43 KB— con la segunda mitad en itálica. Los
+  índices de sección toman el ámbar. Medido: ámbar sobre fondo 11.4:1, tinta
+  oscura sobre ámbar 10:1.
