@@ -5,11 +5,28 @@
 
 /* ── base ─────────────────────────────────────────────────────── */
 
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/instrument-serif-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/instrument-serif-italic.woff2") format("woff2");
+}
+
 :root {
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo,
     Consolas, monospace;
+  --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
 
   /* Negro neutro de base y superficies con sesgo violeta: así su vestido y su
      pelo contrastan, y el teal queda como la única señal fría de la página. */
@@ -21,8 +38,12 @@
   --text: #ecebf0;
   --muted: #a09aa8;
   --faint: #837c8c;
-  --accent: #2ec4b6;
-  --accent-soft: #6fdcd2;
+  /* La luz de la habitación manda: el acento de la página es cálido, no teal.
+     El teal de la app vive solo dentro de su ventana. */
+  --accent: #f0b98a;
+  --accent-soft: #f8d6b8;
+  --accent-ink: #241708;
+  --app: #2ec4b6;
   /* La luz de la habitación es cálida; el teal queda para la interfaz. Su
      violeta contrasta con las dos, y el ámbar lo hace resaltar más que el teal. */
   --wave: #f0b98a;
@@ -209,13 +230,19 @@ main,
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  gap: 11px;
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
   text-transform: lowercase;
-  color: var(--accent);
+  color: var(--text);
   text-decoration: none;
+}
+
+.brand span {
+  padding-top: 2px;
 }
 
 .brand img {
@@ -299,7 +326,7 @@ main,
 /* El botón primario es el acento de la app: teal sobre texto oscuro. */
 .btn-primary {
   background: var(--accent);
-  color: #062320;
+  color: var(--accent-ink);
 }
 
 .btn-primary:hover {
@@ -354,13 +381,24 @@ main,
 }
 
 h1 {
-  margin: 18px 0 0;
-  font-size: clamp(38px, 5vw, 60px);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  margin: 20px 0 0;
+  font-family: var(--display);
+  font-size: clamp(44px, 5.6vw, 68px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
   color: var(--text);
   text-wrap: balance;
+}
+
+/* La segunda mitad en itálica: el mismo gesto que usa una novela para el
+   subtítulo, y le da al titular un aire de portada. */
+h1 em {
+  font-style: italic;
+}
+
+h1 em {
+  color: #c9c3d4;
 }
 
 .lede {
@@ -430,7 +468,7 @@ h1 {
 .say-btn .ico {
   width: 12px;
   height: 12px;
-  color: var(--accent);
+  color: var(--wave);
 }
 
 /* El ecualizador ocupa el lugar del ícono mientras suena. */
@@ -439,7 +477,7 @@ h1 {
   align-items: flex-end;
   gap: 2px;
   height: 13px;
-  color: var(--accent);
+  color: var(--wave);
 }
 
 .eq i {
@@ -621,7 +659,7 @@ h1 {
 .idx {
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--faint);
+  color: var(--accent);
 }
 
 h2 {
@@ -632,6 +670,16 @@ h2 {
   letter-spacing: -0.025em;
   color: var(--text);
   text-wrap: balance;
+}
+
+/* Los títulos de sección son capítulos, no etiquetas: misma serif que la
+   portada, sin peso. */
+.sec h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(30px, 3.2vw, 38px);
+  line-height: 1.06;
+  letter-spacing: -0.005em;
 }
 
 .lead {
@@ -771,7 +819,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: lowercase;
-  color: var(--accent);
+  color: var(--app);
 }
 
 .chat-status {
@@ -812,15 +860,15 @@ h2 {
 
 .msg.me {
   align-self: flex-end;
-  border: 1px solid color-mix(in oklab, var(--accent) 28%, transparent);
-  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  border: 1px solid color-mix(in oklab, var(--app) 32%, transparent);
+  background: color-mix(in oklab, var(--app) 9%, transparent);
   color: var(--text);
 }
 
 .msg.her {
   align-self: flex-start;
   border: 1px solid var(--line);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--app);
   background: var(--panel-deep);
   color: var(--text);
 }
@@ -1016,7 +1064,7 @@ h2 {
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: transparent;
-  color: var(--accent);
+  color: var(--wave);
   cursor: pointer;
   transition:
     border-color 0.15s,
