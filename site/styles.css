@@ -23,6 +23,9 @@
   --faint: #837c8c;
   --accent: #2ec4b6;
   --accent-soft: #6fdcd2;
+  /* La luz de la habitación es cálida; el teal queda para la interfaz. Su
+     violeta contrasta con las dos, y el ámbar lo hace resaltar más que el teal. */
+  --wave: #f0b98a;
   --danger: #e08585;
   --ok: #6fcf97;
 

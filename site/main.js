@@ -5,6 +5,8 @@
 (function () {
   "use strict";
 
+  var root = document.documentElement;
+
   var reduce =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -206,7 +208,9 @@
     var wave = document.getElementById("wave");
     var wctx = wave && wave.getContext ? wave.getContext("2d") : null;
 
-    var TEAL = "46,196,182";
+    /* El color de la atmósfera sale del CSS: así la onda y el polvo pueden ser
+       de ella sin tocar el código. */
+    var WAVE = "46,196,182";
     var PALE = "236,235,240";
 
     var dpr = 1;
@@ -233,6 +237,18 @@
       return c;
     }
 
+    function readWave() {
+      var v = getComputedStyle(root).getPropertyValue("--wave").trim();
+      if (v.charAt(0) !== "#") return;
+      if (v.length === 4) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+      WAVE =
+        parseInt(v.slice(1, 3), 16) +
+        "," +
+        parseInt(v.slice(3, 5), 16) +
+        "," +
+        parseInt(v.slice(5, 7), 16);
+    }
+
     function seed(m) {
       m.x = Math.random() * W;
       m.y = Math.random() * H;
@@ -257,7 +273,8 @@
       canvas.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (!sprites) sprites = { teal: glow(TEAL), pale: glow(PALE) };
+      readWave();
+      sprites = { wave: glow(WAVE), pale: glow(PALE) };
 
       var want = Math.round(((W * H) / 1e6) * 70);
       while (motes.length > want) motes.pop();
@@ -309,7 +326,7 @@
         var size = m.size * (1 + lvl * 0.4);
         ctx.globalAlpha = Math.min(1, m.a * boost);
         ctx.drawImage(
-          m.teal ? sprites.teal : sprites.pale,
+          m.teal ? sprites.wave : sprites.pale,
           m.x - size / 2,
           m.y - size / 2,
           size,
@@ -355,17 +372,17 @@
         for (var x2 = ww; x2 >= 0; x2 -= step)
           wctx.lineTo(x2, mid - (yAt(x2) - mid));
         wctx.closePath();
-        wctx.fillStyle = "rgba(" + TEAL + ",0.08)";
+        wctx.fillStyle = "rgba(" + WAVE + ",0.08)";
         wctx.fill();
 
         wctx.beginPath();
         wctx.moveTo(0, yAt(0));
         for (var x3 = step; x3 <= ww; x3 += step) wctx.lineTo(x3, yAt(x3));
         wctx.lineJoin = "round";
-        wctx.strokeStyle = "rgba(" + TEAL + ",0.14)";
+        wctx.strokeStyle = "rgba(" + WAVE + ",0.14)";
         wctx.lineWidth = 7;
         wctx.stroke();
-        wctx.strokeStyle = "rgba(" + TEAL + ",0.62)";
+        wctx.strokeStyle = "rgba(" + WAVE + ",0.62)";
         wctx.lineWidth = 1.4;
         wctx.stroke();
       }

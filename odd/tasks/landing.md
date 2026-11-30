@@ -60,3 +60,10 @@ lines stay in Spanish, which is the product itself.
   vestido; el teal queda como única señal fría. El polvo pasa a halos con tres
   planos de profundidad y paralaje al hacer scroll, la onda tiene doble trazo,
   y hay viñeta y una luz violeta detrás de ella.
+- **L6** «¿esos colores crees que contrasta con nerea?». Sí para la interfaz: el
+  teal es complementario de su violeta. No para la atmósfera: el teal es el
+  color de la app, no el de ella, y una onda teal lee como panel de control. Se
+  compararon teal, violeta y ámbar sobre el mismo hero: el violeta se hunde en
+  su paleta, el teal compite, el ámbar la hace resaltar más que ninguno. La luz
+  de la habitación (polvo y onda) pasa a ámbar y el teal queda solo en botones,
+  enlaces y rieles. El canvas lee el color de `--wave`.
