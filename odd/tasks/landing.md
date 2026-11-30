@@ -1,0 +1,44 @@
+# landing
+
+Public site for the repository, published from `site/` with its own Pages
+workflow. It does not touch the app: `cargo build` and `tauri build` are
+unaffected. Branch `feat/landing`. The site is English; her spoken and written
+lines stay in Spanish, which is the product itself.
+
+## Specs
+
+- **S1** Static page in `site/` (HTML, CSS, JS, no dependencies), published by
+  `.github/workflows/pages.yml`. `ui/`, `crates/` and `src-tauri/` untouched.
+- **S2** Only true material: the real sprites from `ui/avatar/`, the real voice
+  lines from `assets/voice/bank/`, the real palette from `ui/style.css`, and
+  facts from the README. No invented feature.
+- **S3** **No real conversation.** Every chat line on the page is written for
+  the page. The user's transcript is private and is not copied, paraphrased nor
+  summarised here.
+- **S4** The window mechanic is demonstrated, not described: a 176 × 256
+  portrait that opens into the chat with her feet in place.
+- **S5** Her expression changes with the section in view — the same device the
+  app uses for state — behind a sticky rail, with the state named in mono.
+- **S6** No console errors, no failed requests, no horizontal overflow at 320,
+  390, 768, 1440. `prefers-reduced-motion` respected, keyboard reachable.
+- **S7** Social card 1200×630 in `site/og.png`.
+
+## Tasks
+
+- T1 Assets: sprites to WebP, two voice lines to MP3, logo — done
+- T2 Markup and styles — done
+- T3 Behaviour: window, expressions, audio, copy — done
+- T4 Social card, 404, workflow, README link — done
+
+## Log
+
+- **L1** «vamos con nerea y hagamos lo mejor de lo mejor comparado a todas estas
+  que hemos hecho […] no uses mis chats reales jajaja ese quiero que sea
+  privado, mi chat con ella»
+- **L2** Direction: product = a companion who lives in a 176 × 256 corner;
+  character = intimate, theatrical, a little possessive; world = a desk at
+  night, her violet against the app's teal; moments = the portrait itself and
+  the window opening; signature = the expression is the state.
+- **L3** The user's captures were not used. The sprites are better than a GIF
+  (crisp at any density, they cross-fade, and they are the app's own files), and
+  the voice samples are already in the repository.

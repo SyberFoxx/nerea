@@ -1,8 +1,11 @@
 <p align="center">
-  <img src="docs/brand/banner.png" alt="Nerea — compañera de escritorio con voz propia" width="100%" />
+  <a href="https://syberfoxx.github.io/nerea/">
+    <img src="docs/brand/banner.png" alt="Nerea — website" width="100%" />
+  </a>
 </p>
 
 <p align="center">
+  <a href="https://syberfoxx.github.io/nerea/"><img alt="website" src="https://img.shields.io/badge/website-nerea-2ec4b6?style=flat-square" /></a>
   <a href="#quick-start"><img alt="version" src="https://img.shields.io/badge/version-0.14.1-2ec4b6?style=flat-square" /></a>
   <img alt="rust" src="https://img.shields.io/badge/Rust-2024-8b5cf6?style=flat-square&logo=rust&logoColor=white" />
   <img alt="tauri" src="https://img.shields.io/badge/Tauri-2-8b5cf6?style=flat-square&logo=tauri&logoColor=white" />

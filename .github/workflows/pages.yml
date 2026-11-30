@@ -1,0 +1,43 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# Dos jobs: `deploy-pages` lista el artefacto por la API y, en un solo job, esa
+# consulta puede correr antes de que el upload sea visible.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage the landing page
+        run: |
+          chmod +x ./site/stage.sh
+          ./site/stage.sh "$PWD/.site-build"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .site-build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v4

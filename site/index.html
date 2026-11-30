@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Nerea — a companion who lives in the corner of your screen</title>
+    <meta
+      name="description"
+      content="A 176 × 256 portrait that opens into a chat. Spanish text, a cloned Japanese voice, three layers of memory, and a machine she can only touch with your permission."
+    />
+    <link rel="canonical" href="https://syberfoxx.github.io/nerea/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://syberfoxx.github.io/nerea/" />
+    <meta property="og:title" content="Nerea — a companion who lives in the corner of your screen" />
+    <meta
+      property="og:description"
+      content="Spanish text, a Japanese voice, and a memory that survives the restart. Linux, Rust, Tauri 2."
+    />
+    <meta property="og:image" content="https://syberfoxx.github.io/nerea/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://syberfoxx.github.io/nerea/assets/og.png" />
+
+    <meta name="theme-color" content="#0b1115" />
+    <link rel="icon" href="assets/logo.webp" type="image/webp" />
+    <link rel="apple-touch-icon" href="assets/logo-512.webp" />
+    <link rel="stylesheet" href="styles.css" />
+
+    <!-- La expresión se decide por sección; las imágenes se precargan antes de
+         que haga falta, para que el cambio no parpadee. -->
+    <link rel="preload" as="image" href="assets/avatar/thinking.webp" />
+    <link rel="preload" as="image" href="assets/avatar/talking.webp" />
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="./" aria-label="Nerea, home">
+          <img src="assets/logo.webp" alt="" width="28" height="28" />
+          <span>nerea</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#window">The window</a>
+          <a href="#memory">Memory</a>
+          <a href="#voice">Voice</a>
+          <a href="#machine">Machine</a>
+          <a href="#install">Install</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            class="icon-btn"
+            href="https://github.com/SyberFoxx/nerea"
+            target="_blank"
+            rel="noopener"
+            aria-label="Nerea on GitHub"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path
+                d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+              />
+            </svg>
+          </a>
+          <a class="btn btn-sm btn-primary" href="https://github.com/SyberFoxx/nerea/releases/latest">
+            Download
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">
+              <span class="dot" aria-hidden="true"></span>
+              v0.14.1 · Linux x86_64 · MIT OR Apache-2.0
+            </p>
+
+            <h1 id="hero-title">She lives in the corner of your screen</h1>
+
+            <p class="lede">
+              A 176 × 256 portrait you can click. The chat opens attached to her body, her text
+              is Spanish, her voice is Japanese, and she remembers the conversation after you
+              close her.
+            </p>
+
+            <div class="cta">
+              <a class="btn btn-primary" href="https://github.com/SyberFoxx/nerea/releases/latest">
+                Download for Linux
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M12 16.5V3m0 13.5 4.5-4.5M12 16.5 7.5 12" />
+                </svg>
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/SyberFoxx/nerea#readme" target="_blank" rel="noopener">
+                Read the source
+              </a>
+            </div>
+
+            <ul class="micro">
+              <li>Rust core</li>
+              <li>Tauri 2</li>
+              <li>213 tests</li>
+              <li>no Electron</li>
+            </ul>
+
+            <!-- Su voz real, con el subtítulo que la app muestra en pantalla. -->
+            <div class="say">
+              <button class="say-btn" type="button" data-play="assets/voice/idle-01.mp3" aria-label="Play her voice">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                <span>Hear her</span>
+              </button>
+              <p class="say-line">
+                <span class="ja">……まだそこにいる？私の竜。</span>
+                <span class="es">…Che, ¿seguís ahí? Mi dragón.</span>
+              </p>
+            </div>
+          </div>
+
+          <figure class="hero-figure">
+            <div class="sprite-stack">
+              <img class="sprite" src="assets/avatar/idle.webp" alt="Nerea, sitting, looking at you" width="720" height="1080" />
+            </div>
+            <figcaption>
+              <span>176 × 256</span>
+              <span>state: idle</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="wrap pair">
+        <aside class="rail" aria-hidden="true">
+          <div class="rail-figure">
+            <img class="rail-img is-on" data-state="idle" src="assets/avatar/idle.webp" alt="" />
+            <img class="rail-img" data-state="hello" data-src="assets/avatar/hello.webp" alt="" />
+            <img class="rail-img" data-state="talking" data-src="assets/avatar/talking.webp" alt="" />
+            <img class="rail-img" data-state="thinking" data-src="assets/avatar/thinking.webp" alt="" />
+            <img class="rail-img" data-state="agree" data-src="assets/avatar/agree.webp" alt="" />
+            <img class="rail-img" data-state="sleepy" data-src="assets/avatar/sleepy.webp" alt="" />
+          </div>
+          <p class="rail-cap"><span>state</span> <b data-state-name>idle</b></p>
+        </aside>
+
+        <div class="body-col">
+          <section class="sec" id="window" data-face="hello" aria-labelledby="window-title">
+            <header class="sec-head">
+              <span class="idx">02</span>
+              <h2 id="window-title">One window, two shapes</h2>
+            </header>
+            <p class="lead">
+              Her portrait is 176 × 256 and nothing else opens at launch. Click her and the same
+              window grows up and to the left; her feet never move. Close it and she is a small
+              figure sitting in the corner again.
+            </p>
+
+            <!-- El mecanismo, no una captura: el mismo sprite y el mismo panel. -->
+            <div class="stage" data-open="false">
+              <p class="stage-label">your desktop</p>
+              <div class="win" role="button" tabindex="0" aria-pressed="false" aria-label="Open her chat">
+                <div class="chat">
+                  <div class="chat-bar">
+                    <span class="chat-mark">nerea</span>
+                    <span class="chat-status">28 messages · 12 in context</span>
+                    <span class="chat-x" aria-hidden="true">×</span>
+                  </div>
+                  <div class="chat-log">
+                    <p class="msg me">¿Terminaste con el informe?</p>
+                    <p class="msg her">
+                      Vaya, vaya. Lo dejé impecable, mi dragón. Revisé las tablas y te marqué dos
+                      que no cuadraban.
+                    </p>
+                    <p class="msg me">¿Y la cita del capítulo siete?</p>
+                    <p class="msg her">
+                      Corregida. Usé la edición que me pasaste, no la de internet.
+                    </p>
+                  </div>
+                  <div class="chat-field">Decile algo…</div>
+                </div>
+                <div class="portrait">
+                  <img src="assets/avatar/hello.webp" alt="" width="720" height="1080" />
+                </div>
+              </div>
+              <p class="stage-hint">Click her <span aria-hidden="true">↖</span></p>
+            </div>
+
+            <p class="after">
+              Right-click for her menu, drag her anywhere, <kbd>Esc</kbd> to close. The window is
+              pinned, not resizable: the compositor reads a fixed size and keeps her floating.
+            </p>
+
+            <h3 class="sub">Fifteen single-frame expressions, one per state</h3>
+            <ul class="faces">
+              <li><span class="face"><img src="assets/avatar/idle.webp" alt="" /></span>idle</li>
+              <li><span class="face"><img src="assets/avatar/hello.webp" alt="" /></span>hello</li>
+              <li><span class="face"><img src="assets/avatar/thinking.webp" alt="" /></span>thinking</li>
+              <li><span class="face"><img src="assets/avatar/talking.webp" alt="" /></span>talking</li>
+              <li><span class="face"><img src="assets/avatar/agree.webp" alt="" /></span>agree</li>
+              <li><span class="face"><img src="assets/avatar/laugh.webp" alt="" /></span>laugh</li>
+              <li><span class="face"><img src="assets/avatar/jealous.webp" alt="" /></span>jealous</li>
+              <li><span class="face"><img src="assets/avatar/affection.webp" alt="" /></span>affection</li>
+              <li><span class="face"><img src="assets/avatar/sleepy.webp" alt="" /></span>sleepy</li>
+            </ul>
+            <p class="small">
+              The reply's tone picks the frame; so do the triggers — launch, four minutes idle, a
+              provider failure, closing the app.
+            </p>
+          </section>
+
+          <section class="sec" id="memory" data-face="thinking" aria-labelledby="memory-title">
+            <header class="sec-head">
+              <span class="idx">03</span>
+              <h2 id="memory-title">She remembers, and she says what she remembers</h2>
+            </header>
+            <p class="lead">
+              Three layers, because one alone degrades. Her identity travels with every request; a
+              running summary folds the oldest turns every dozen messages; and a small index
+              searches the whole transcript for the episodes that matter.
+            </p>
+
+            <ol class="layers">
+              <li>
+                <b>Identity</b>
+                <span>Her whole self — name, history, temper — in a file with a size test, so it
+                  cannot quietly grow into every token.</span>
+              </li>
+              <li>
+                <b>Summary</b>
+                <span>What happened between you, in Spanish, rewritten in the background. If that
+                  call fails the previous memory stays: a bad summary never replaces a good one.</span>
+              </li>
+              <li>
+                <b>Recall</b>
+                <span>A BM25 index over the transcript, rebuilt in memory as it grows. No model
+                  download, no vector database.</span>
+              </li>
+            </ol>
+
+            <div class="figures">
+              <div><b>28</b><span>messages on disk</span></div>
+              <div><b>12</b><span>in the prompt window</span></div>
+              <div><b>165</b><span>words of memory</span></div>
+            </div>
+
+            <div class="recall">
+              <p class="recall-head">what recall sends with your next message</p>
+              <p class="recall-line"><span>[hace 1 mes]</span> El build de Android se quedó sin espacio otra vez.</p>
+              <p class="recall-line"><span>[hace 1 mes]</span> Nerea: Son los archivos de cada rebuild: 874 MB cada uno.</p>
+            </div>
+
+            <p class="small">
+              It is lexical on purpose: it will miss a paraphrase, but it never invents a memory.
+              If the words are not in the transcript, nothing comes back — and when something older
+              than a day is recalled, she says so.
+            </p>
+          </section>
+
+          <section class="sec" id="voice" data-face="talking" aria-labelledby="voice-title">
+            <header class="sec-head">
+              <span class="idx">04</span>
+              <h2 id="voice-title">Spanish in the text, Japanese in the ear</h2>
+            </header>
+            <p class="lead">
+              Eighty-four lines recorded with a cloned voice, and the engine that speaks them
+              locally. The subtitle stays on screen in Spanish, because that is how she writes.
+            </p>
+
+            <div class="lines">
+              <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/idle-01.mp3" aria-label="Play this line">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                </button>
+                <div>
+                  <p class="ja">……まだそこにいる？私の竜。</p>
+                  <p class="es">…Che, ¿seguís ahí? Mi dragón.</p>
+                  <p class="mono-note">idle_01 · 2.1 s</p>
+                </div>
+              </div>
+
+              <div class="line">
+                <button class="line-play" type="button" data-play="assets/voice/laugh-04.mp3" aria-label="Play this line">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+                </button>
+                <div>
+                  <p class="ja">あらあら、笑わせてくれたわね。</p>
+                  <p class="es">Ara ara, me hiciste reír.</p>
+                  <p class="mono-note">laugh_04 · 2.1 s</p>
+                </div>
+              </div>
+            </div>
+
+            <p class="small">
+              No kana in the chat: a kana in the middle of a Spanish sentence reads as a bug, not as
+              a tic. The Japanese only exists in the ear — and a test fails if it ever comes back
+              into her sheet.
+            </p>
+          </section>
+
+          <section class="sec" id="machine" data-face="agree" aria-labelledby="machine-title">
+            <header class="sec-head">
+              <span class="idx">05</span>
+              <h2 id="machine-title">She can read your machine. She cannot write it without you.</h2>
+            </header>
+            <p class="lead">
+              Files, directories, the contents of a PDF or a document, a file found by name, the
+              processes eating memory. Reads are hers; every write stops and asks.
+            </p>
+
+            <div class="twocol">
+              <div>
+                <h3 class="col-title can">She can</h3>
+                <ul class="ticks">
+                  <li>Read text and code as-is, and unpack PDF, DOCX, ODT, EPUB and HTML</li>
+                  <li>Search with line numbers, like <code>grep -n</code></li>
+                  <li>List a directory and tell a link from a file</li>
+                  <li>Remember a fact you asked her to keep</li>
+                  <li>See processes, services, logs and the machine's vitals</li>
+                </ul>
+              </div>
+              <div>
+                <h3 class="col-title never">She never</h3>
+                <ul class="crosses">
+                  <li>Opens <code>~/.ssh</code>, <code>~/.gnupg</code>, browser profiles or anything credential-shaped</li>
+                  <li>Writes a file on her own: she proposes, you click, a backup is taken first</li>
+                  <li>Runs <code>sudo</code>, or a command that is not on your list</li>
+                  <li>Deletes a root, or an ancestor of one</li>
+                  <li>Emits a shell: programs run as <code>{program, args[]}</code></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="approval">
+              <p class="approval-head">a change waiting for your click</p>
+              <p class="approval-path">src-tauri/src/queue.rs</p>
+              <pre class="diff"><span class="del">-  let grace_secs = 30;</span>
+<span class="add">+  let grace_secs = 90;</span></pre>
+              <div class="approval-actions">
+                <span class="fake-btn">Reject</span>
+                <span class="fake-btn primary">Apply</span>
+                <span class="approval-note">backup already copied</span>
+              </div>
+            </div>
+
+            <p class="small">
+              The model has no route to <code>apply_change</code>: it is a command the page calls.
+              An edit whose fragment matches twice is refused, and so is a target that changed
+              under the proposal.
+            </p>
+          </section>
+
+          <section class="sec" id="install" data-face="sleepy" aria-labelledby="install-title">
+            <header class="sec-head">
+              <span class="idx">06</span>
+              <h2 id="install-title">Install</h2>
+            </header>
+            <p class="lead">
+              Linux x86_64, built in CI on Ubuntu 22.04 so the artifacts keep working on older LTS
+              releases. Audio plays through PipeWire.
+            </p>
+
+            <div class="chips" role="group" aria-label="Package">
+              <button type="button" aria-pressed="true" data-pkg="appimage">AppImage</button>
+              <button type="button" aria-pressed="false" data-pkg="deb">.deb</button>
+              <button type="button" aria-pressed="false" data-pkg="source">From source</button>
+            </div>
+
+            <div class="cmd">
+              <button class="copy" type="button" data-copy aria-label="Copy the command">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192a48.4 48.4 0 0 1 1.123-.08M15.75 18H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.4 48.4 0 0 0-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 9.75 12.375v-1.5A3.375 3.375 0 0 0 6.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0 0 15 2.25h-1.5a2.25 2.25 0 0 0-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 0 1-9-9Z" />
+                </svg>
+                <span aria-live="polite">Copy</span>
+              </button>
+              <pre><code data-cmd>chmod +x Nerea_*_amd64.AppImage
+./Nerea_*_amd64.AppImage</code></pre>
+            </div>
+            <p class="small" data-note>
+              Take the AppImage from Releases. It is self-contained: nothing else to install.
+            </p>
+
+            <p class="small">
+              Building from source needs <code>webkit2gtk-4.1</code>, <code>gtk3</code>,
+              <code>libsoup3</code> and a Rust toolchain. Her window placement reads
+              <code>hyprctl</code>; on other compositors she stays where the window manager puts her.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-inner">
+        <div class="foot-brand">
+          <a class="brand" href="./" aria-label="Nerea, home">
+            <img src="assets/logo.webp" alt="" width="24" height="24" />
+            <span>nerea</span>
+          </a>
+          <p>
+            A desktop companion for Linux. UI-agnostic Rust core, a Tauri 2 shell with one
+            transparent window, a cloned Japanese voice and a persistent conversation.
+          </p>
+        </div>
+        <nav class="foot-cols" aria-label="Links">
+          <div>
+            <h2>Product</h2>
+            <a href="https://github.com/SyberFoxx/nerea/releases/latest" target="_blank" rel="noopener">Releases</a>
+            <a href="https://github.com/SyberFoxx/nerea#readme" target="_blank" rel="noopener">Readme</a>
+            <a href="https://github.com/SyberFoxx/nerea/blob/main/odd/tasks/work-queue.md" target="_blank" rel="noopener">Work queue</a>
+            <a href="https://github.com/SyberFoxx/nerea/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+          </div>
+          <div>
+            <h2>Elsewhere</h2>
+            <a href="https://github.com/SyberFoxx/nerea" target="_blank" rel="noopener">Repository</a>
+            <a href="https://github.com/SyberFoxx/nerea/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/SyberFoxx/downlink" target="_blank" rel="noopener">Downlink, the sibling</a>
+          </div>
+        </nav>
+      </div>
+      <div class="wrap foot-legal">
+        <p>© 2026 Ramses Sotomayor · MIT OR Apache-2.0</p>
+        <p>The character is fixed in <code>voice/bank.json</code>.</p>
+      </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>
