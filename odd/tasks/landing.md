@@ -51,3 +51,12 @@ lines stay in Spanish, which is the product itself.
   gente come mucho por los ojos». Seis líneas del banco con japonés, español e
   inglés; glosas en el chat; polvo y onda de voz con analizador de WebAudio. El
   chat demo se agrandó para que las glosas no se corten.
+- **L5** «mi nav se estira apenas aparezco todo raro y los efectos de fondo […]
+  no se ve […] el color pálido oscuro de la página es como raro, no contrasta
+  con nerea». El nav tenía `backdrop-filter` sobre un fondo con `color-mix`:
+  donde esa combinación falla, el nav queda sin fondo y se ve el contenido por
+  detrás. Ahora es opaco, sin blur. La base pasa de un negro con tinte verde a
+  negro neutro con superficies violeta, que es lo que hace resaltar su pelo y su
+  vestido; el teal queda como única señal fría. El polvo pasa a halos con tres
+  planos de profundidad y paralaje al hacer scroll, la onda tiene doble trazo,
+  y hay viñeta y una luz violeta detrás de ella.

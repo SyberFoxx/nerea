@@ -11,14 +11,16 @@
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo,
     Consolas, monospace;
 
-  --bg: #0b1115;
-  --panel: #131c21;
-  --panel-deep: #0f171c;
-  --line: #223037;
-  --line-strong: #2f424b;
-  --text: #e3ebf0;
-  --muted: #7f929c;
-  --faint: #75868f;
+  /* Negro neutro de base y superficies con sesgo violeta: así su vestido y su
+     pelo contrastan, y el teal queda como la única señal fría de la página. */
+  --bg: #09090c;
+  --panel: #131019;
+  --panel-deep: #0d0b12;
+  --line: #241f2e;
+  --line-strong: #342c42;
+  --text: #ecebf0;
+  --muted: #a09aa8;
+  --faint: #837c8c;
   --accent: #2ec4b6;
   --accent-soft: #6fdcd2;
   --danger: #e08585;
@@ -146,9 +148,17 @@ kbd {
   position: fixed;
   inset: 0;
   z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  /* Viñeta: hunde los bordes y deja el centro limpio. Da profundidad sin
+     pintar una capa de color encima del contenido. */
+  background: radial-gradient(
+    130% 100% at 50% 28%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
 }
 
 main,
@@ -163,7 +173,7 @@ main,
 #wave {
   display: block;
   width: 100%;
-  height: 150px;
+  height: 170px;
   margin-top: 4px;
 }
 
@@ -180,17 +190,17 @@ main,
   z-index: 40;
   height: var(--nav-h);
   background: var(--bg);
-  background: color-mix(in oklab, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap;
 }
 
 .nav-inner {
   height: 100%;
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 30px;
+  min-width: 0;
 }
 
 .brand {
@@ -485,6 +495,22 @@ h1 {
   position: relative;
 }
 
+/* La luz de la habitación: un resplandor detrás de ella que la separa del
+   negro. Es lo que hace que su violeta se lea y el fondo no quede plano. */
+.hero-figure::before {
+  content: "";
+  position: absolute;
+  inset: -12% -22% -6%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    52% 46% at 50% 46%,
+    rgba(124, 58, 237, 0.22) 0%,
+    rgba(124, 58, 237, 0.09) 48%,
+    transparent 74%
+  );
+}
+
 .sprite-stack {
   position: relative;
   display: block;
@@ -653,8 +679,8 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 16px;
   background:
-    radial-gradient(120% 90% at 78% 22%, #16222a 0%, transparent 62%),
-    linear-gradient(180deg, #101a20, #0b1115);
+    radial-gradient(120% 90% at 78% 22%, #1a1424 0%, transparent 62%),
+    linear-gradient(180deg, #12101a, #09090c);
   overflow: hidden;
 }
 
