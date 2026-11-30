@@ -5,6 +5,8 @@
 (function () {
   "use strict";
 
+  var root = document.documentElement;
+
   var reduce =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -206,21 +208,58 @@
     var wave = document.getElementById("wave");
     var wctx = wave && wave.getContext ? wave.getContext("2d") : null;
 
+    /* El color de la atmósfera sale del CSS: así la onda y el polvo pueden ser
+       de ella sin tocar el código. */
+    var WAVE = "46,196,182";
+    var PALE = "236,235,240";
+
     var dpr = 1;
     var W = 0;
     var H = 0;
     var motes = [];
+    var sprites = null;
     var t = 0;
     var last = 0;
+    var lastScroll = 0;
+
+    /* Un halo pre-renderizado por color: dibujar un degradado radial por mota
+       sería cientos de degradados por frame. */
+    function glow(rgb) {
+      var c = document.createElement("canvas");
+      c.width = c.height = 64;
+      var g = c.getContext("2d");
+      var grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, "rgba(" + rgb + ",0.95)");
+      grd.addColorStop(0.32, "rgba(" + rgb + ",0.42)");
+      grd.addColorStop(1, "rgba(" + rgb + ",0)");
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 64, 64);
+      return c;
+    }
+
+    function readWave() {
+      var v = getComputedStyle(root).getPropertyValue("--wave").trim();
+      if (v.charAt(0) !== "#") return;
+      if (v.length === 4) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+      WAVE =
+        parseInt(v.slice(1, 3), 16) +
+        "," +
+        parseInt(v.slice(3, 5), 16) +
+        "," +
+        parseInt(v.slice(5, 7), 16);
+    }
 
     function seed(m) {
       m.x = Math.random() * W;
       m.y = Math.random() * H;
-      m.r = 0.6 + Math.random() * 1.4;
-      m.vy = 3 + Math.random() * 9;
+      var d = Math.random();
+      m.depth = d < 0.62 ? 0.3 : d < 0.88 ? 0.62 : 1;
+      m.size =
+        (m.depth === 1 ? 18 : m.depth === 0.62 ? 12 : 8) + Math.random() * 8;
+      m.vy = (6 + Math.random() * 10) * m.depth;
       m.ph = Math.random() * 6.2832;
-      m.a = 0.05 + Math.random() * 0.17;
-      m.teal = Math.random() < 0.55;
+      m.a = (0.1 + Math.random() * 0.14) * m.depth;
+      m.teal = Math.random() < 0.52;
       return m;
     }
 
@@ -234,7 +273,10 @@
       canvas.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var want = Math.round(((W * H) / 1e6) * 105);
+      readWave();
+      sprites = { wave: glow(WAVE), pale: glow(PALE) };
+
+      var want = Math.round(((W * H) / 1e6) * 70);
       while (motes.length > want) motes.pop();
       while (motes.length < want) motes.push(seed({}));
 
@@ -262,24 +304,36 @@
 
     function draw(dt) {
       var lvl = level();
-      var boost = 1 + lvl * 2.4;
+      var boost = 1 + lvl * 2.6;
 
       ctx.clearRect(0, 0, W, H);
+
+      var sy = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var dsy = sy - lastScroll;
+      lastScroll = sy;
+
       for (var i = 0; i < motes.length; i++) {
         var m = motes[i];
         m.y -= (m.vy * dt) / 1000;
-        m.x += Math.sin(t * 0.5 + m.ph) * 0.22;
-        if (m.y < -12) {
-          m.y = H + 12;
-          m.x = Math.random() * W;
-        }
-        ctx.beginPath();
-        ctx.fillStyle = m.teal
-          ? "rgba(46,196,182," + (m.a * boost).toFixed(3) + ")"
-          : "rgba(227,235,240," + (m.a * 0.5 * boost).toFixed(3) + ")";
-        ctx.arc(m.x, m.y, m.r, 0, 6.2832);
-        ctx.fill();
+        m.y -= dsy * m.depth * 0.22;
+        m.x += Math.sin(t * 0.6 + m.ph) * 0.35;
+
+        if (m.y < -40) m.y += H + 80;
+        else if (m.y > H + 40) m.y -= H + 80;
+        if (m.x < -40) m.x = W + 40;
+        else if (m.x > W + 40) m.x = -40;
+
+        var size = m.size * (1 + lvl * 0.4);
+        ctx.globalAlpha = Math.min(1, m.a * boost);
+        ctx.drawImage(
+          m.teal ? sprites.wave : sprites.pale,
+          m.x - size / 2,
+          m.y - size / 2,
+          size,
+          size,
+        );
       }
+      ctx.globalAlpha = 1;
 
       /* Ecualizador del botón que está sonando. */
       if (activeBtn) {
@@ -293,18 +347,18 @@
         }
       }
 
-      /* La onda: una curva continua que respira sola y se abre con la voz. */
+      /* La onda: respira sola y se abre con la voz. Doble trazo para que tenga
+         cuerpo: uno ancho y tenue, otro fino y brillante. */
       if (wctx && wave && wave.clientWidth) {
         var ww = wave.clientWidth;
         var wh = wave.clientHeight;
         wctx.clearRect(0, 0, ww, wh);
-        var mid = wh * 0.52;
-        var amp = 18 + lvl * 62;
+        var mid = wh * 0.5;
+        var amp = 20 + lvl * 74;
         var step = 4;
 
         function yAt(x) {
-          var env = Math.sin((x / ww) * Math.PI);
-          env = Math.pow(env, 0.55);
+          var env = Math.pow(Math.sin((x / ww) * Math.PI), 0.5);
           var v =
             Math.sin(x * 0.0042 + t * 1.15) * 0.42 +
             Math.sin(x * 0.0115 - t * 0.72) * 0.24 +
@@ -315,16 +369,21 @@
         wctx.beginPath();
         wctx.moveTo(0, yAt(0));
         for (var x = step; x <= ww; x += step) wctx.lineTo(x, yAt(x));
-        for (var x2 = ww; x2 >= 0; x2 -= step) wctx.lineTo(x2, mid - (yAt(x2) - mid));
+        for (var x2 = ww; x2 >= 0; x2 -= step)
+          wctx.lineTo(x2, mid - (yAt(x2) - mid));
         wctx.closePath();
-        wctx.fillStyle = "rgba(46,196,182,0.075)";
+        wctx.fillStyle = "rgba(" + WAVE + ",0.08)";
         wctx.fill();
 
         wctx.beginPath();
         wctx.moveTo(0, yAt(0));
         for (var x3 = step; x3 <= ww; x3 += step) wctx.lineTo(x3, yAt(x3));
-        wctx.strokeStyle = "rgba(46,196,182,0.42)";
-        wctx.lineWidth = 1;
+        wctx.lineJoin = "round";
+        wctx.strokeStyle = "rgba(" + WAVE + ",0.14)";
+        wctx.lineWidth = 7;
+        wctx.stroke();
+        wctx.strokeStyle = "rgba(" + WAVE + ",0.62)";
+        wctx.lineWidth = 1.4;
         wctx.stroke();
       }
     }
@@ -341,11 +400,8 @@
     resize();
     window.addEventListener("resize", resize);
 
-    if (reduce) {
-      draw(0);
-    } else {
-      window.requestAnimationFrame(frame);
-    }
+    if (reduce) draw(0);
+    else window.requestAnimationFrame(frame);
 
     document.addEventListener("visibilitychange", function () {
       last = 0;
