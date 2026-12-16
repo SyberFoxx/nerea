@@ -81,7 +81,10 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
   output must land inside the declared roots); deleting a root or an ancestor of one is refused.
   The turn **blocks** on his click — a card he cannot see is a turn that hangs, so the chat opens.
   `mihari` is in the default allowlist with its three read-only queries (`--once`, `--json`,
-  `--json --full`) trusted: exact fingerprints still keep any other argv out.
+  `--json --full`) trusted: exact fingerprints still keep any other argv out. `hyprctl` is **not**
+  in the allowlist anymore: window control is the typed `window` tool (list, focus, workspace,
+  move) with validated addresses and workspace tokens, so `hyprctl dispatch exec` is unreachable.
+  The chat's **Ajustes** panel lists trusted commands and calls `forget_command` to revoke one.
 - `clipboard` reads or writes the Wayland clipboard as a typed action (`read` / `write`), with no
   approval card: the model never names a program, so reading what he already copied costs no card.
 - `notify` sends a desktop notification through `notify-send` with a typed `title` / `body`, no

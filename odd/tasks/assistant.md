@@ -31,11 +31,11 @@ compiló.
 - [ ] E3 — `web`: búsqueda web general — hoy no hay ninguna. Sin esto no puede responder «qué pasó con X» ni «cuánto sale Y» con datos frescos
 - [x] E4 — `clipboard`: leer y escribir el portapapeles como herramienta tipada — hoy es `run_command` con `wl-paste`, o sea una tarjeta de aprobación para pegar algo que él ya copió
 - [x] E5 — `notify`: avisar sin abrir el chat — el hermano chico de A1: A1 decide *cuándo*, esto resuelve *cómo*
-- [ ] E6 — `window`: enfocar, mover y cambiar de escritorio con argumentos tipados — de paso reemplaza y sella D2, que hoy es la única salida
+- [x] E6 — `window`: enfocar, mover y cambiar de escritorio con argumentos tipados — de paso reemplaza y sella D2, que hoy es la única salida
 
 ### F · Convivencia: lo que hace que se pueda vivir con ella
 
-- [ ] F1 — ajustes en la app — prender voz, revocar un «Siempre», ver el gasto del turno. Hoy revocar un comando confiado es editar `tools.toml` a mano: `remember_command` existe y `forget` no
+- [x] F1 — ajustes en la app — prender voz, revocar un «Siempre», ver el gasto del turno. Hoy revocar un comando confiado es editar `tools.toml` a mano: `remember_command` existe y `forget` no
 - [ ] F2 — deshacer — `apply_change` guarda backup antes de escribir, pero no hay un «deshacé eso»
 - [ ] F3 — adjuntar al chat — arrastrar un archivo o elegirlo, en vez de escribir la ruta a mano
 - [ ] F4 — arranque automático y bandeja — que esté sin que él la abra, y que cerrar la ventana no mate el proceso
@@ -58,9 +58,9 @@ compiló.
 ### D · La deuda que ya duele
 
 - [ ] D1 — papelera real — hoy borra de verdad solo dentro de las raíces permitidas; fuera de eso no hay trash
-- [ ] D2 — `hyprctl dispatch exec <cualquier cosa>` — bypass conocido de la allowlist, todavía sin sellar; se cierra cuando exista E6
+- [x] D2 — `hyprctl dispatch exec <cualquier cosa>` — bypass conocido de la allowlist, todavía sin sellar; se cierra cuando exista E6
 - [ ] D3 — actualización propia — hay release y la app instalada no se entera
-- [ ] D4 — CI corre la suite — compila artefactos y no corre los tests: un release roto puede salir verde
+- [x] D4 — CI corre la suite — compila artefactos y no corre los tests: un release roto puede salir verde
 - [ ] D5 — recall semántico — hoy es léxico; una paráfrasis no encuentra el turno viejo
 - [ ] D6 — el CLI no tiene herramientas — no hay forma headless de probar las que tiene la app
 - [ ] D7 — sanitizador de DSML — si alguna vez se restringen las herramientas, el modelo escribe su sintaxis en la prosa

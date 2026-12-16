@@ -21,6 +21,10 @@ const pendingBlock = document.getElementById("pending");
 const pendingList = document.getElementById("pending-list");
 const approveBlock = document.getElementById("approve");
 const approveBody = document.getElementById("approve-body");
+const settingsBlock = document.getElementById("settings");
+const settingsClose = document.getElementById("settings-close");
+const spendLine = document.getElementById("spend-line");
+const trustedList = document.getElementById("trusted-list");
 const log = document.getElementById("log");
 const form = document.getElementById("composer");
 const prompt = document.getElementById("prompt");
@@ -595,6 +599,55 @@ async function send(text) {
   }
 }
 
+/// Settings: trusted commands he can revoke, and the last turn's estimate.
+async function loadSettings() {
+  if (!settingsBlock) return;
+
+  const [trusted, spend] = await Promise.all([
+    invoke("trusted_commands").catch(() => []),
+    invoke("last_turn_spend").catch(() => null),
+  ]);
+
+  if (spendLine) {
+    spendLine.textContent =
+      spend && spend.total_tokens > 0
+        ? `Último turno: ~${spend.total_tokens} tokens (entrada ~${spend.input_tokens} · salida ~${spend.output_tokens}) — estimado.`
+        : "Todavía no hay un turno para medir.";
+  }
+
+  if (!trustedList) return;
+  trustedList.replaceChildren();
+  if (!trusted.length) {
+    const empty = document.createElement("p");
+    empty.className = "trusted-empty";
+    empty.textContent = "No hay comandos confiados.";
+    trustedList.append(empty);
+    return;
+  }
+
+  for (const key of trusted) {
+    const row = document.createElement("div");
+    row.className = "trusted-row";
+
+    const label = document.createElement("code");
+    label.textContent = key;
+    label.title = key;
+
+    const forget = document.createElement("button");
+    forget.type = "button";
+    forget.textContent = "Olvidar";
+    forget.addEventListener("click", async () => {
+      forget.disabled = true;
+      await invoke("forget_trusted_command", { key }).catch(() => {});
+      addBubble("murmur", `Listo: la próxima vez que quiera «${key}» te voy a preguntar.`);
+      await loadSettings();
+    });
+
+    row.append(label, forget);
+    trustedList.append(row);
+  }
+}
+
 /* --------------------------------------------------------------- events */
 
 async function loadManifest() {
@@ -831,6 +884,9 @@ async function start() {
   menuButton.addEventListener("click", toggleMenu);
   menuButton.addEventListener("click", refreshVoice);
   closeButton.addEventListener("click", closePanel);
+  settingsClose?.addEventListener("click", () => {
+    if (settingsBlock) settingsBlock.hidden = true;
+  });
 
   menu.addEventListener("click", async (event) => {
     const action = event.target?.dataset?.action;
@@ -857,6 +913,12 @@ async function start() {
     }
 
     hideMenu();
+
+    if (action === "settings") {
+      if (settingsBlock) settingsBlock.hidden = false;
+      await loadSettings();
+      return;
+    }
 
     if (action === "voice") {
       hideMenu();

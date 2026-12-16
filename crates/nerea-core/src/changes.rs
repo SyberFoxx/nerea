@@ -463,10 +463,11 @@ mod tests {
     #[test]
     fn the_guard_still_refuses_a_protected_path() {
         let base = scratch("guard");
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_owned());
-        let ssh = format!("{home}/.ssh/config");
+        let secret = base.join(".env");
+        std::fs::write(&secret, "API_KEY=live\n").expect("fixture");
 
-        let err = stage_in(&pending(&base), &ssh, "Host *\n").expect_err("must refuse");
+        let err = stage_in(&pending(&base), secret.to_str().expect("path"), "Host *\n")
+            .expect_err("must refuse");
         assert!(err.contains("protegido") || err.contains("credenciales"), "{err}");
     }
 

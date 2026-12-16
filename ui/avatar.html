@@ -21,6 +21,7 @@
           <button type="button" data-action="dock">Anclar a la ventana</button>
           <button type="button" data-action="reset">Borrar memoria</button>
           <button type="button" data-action="voice">Voz</button>
+          <button type="button" data-action="settings">Ajustes</button>
           <button type="button" data-action="update" hidden>Actualizar</button>
           <button type="button" data-action="quit">Cerrar Nerea</button>
         </nav>
@@ -37,6 +38,16 @@
         <section id="pending" class="pending" hidden>
           <h2>Cambios para aprobar</h2>
           <div id="pending-list" class="pending-list"></div>
+        </section>
+
+        <section id="settings" class="pending settings" hidden>
+          <header class="settings-head">
+            <h2>Ajustes</h2>
+            <button id="settings-close" class="icon" type="button" title="Cerrar">✕</button>
+          </header>
+          <p id="spend-line" class="spend-line"></p>
+          <h3>Comandos confiados («Siempre»)</h3>
+          <div id="trusted-list" class="trusted-list"></div>
         </section>
 
         <form id="composer" class="composer">

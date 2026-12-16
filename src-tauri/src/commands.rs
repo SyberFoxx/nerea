@@ -742,6 +742,54 @@ async fn fetch_tool(
     nerea_core::tools::charge(nerea_core::tools::ToolOutcome { summary, observation, ok }, budget)
 }
 
+/// Commands approved with «Siempre», for the settings panel.
+#[tauri::command]
+pub fn trusted_commands() -> Result<Vec<String>, String> {
+    nerea_core::exec::trusted_commands()
+}
+
+/// Revokes one «Siempre»; the next run asks for a click again.
+#[tauri::command]
+pub fn forget_trusted_command(key: String) -> Result<bool, String> {
+    nerea_core::exec::forget_command(&key)
+}
+
+/// An approximate token count for the last turn, labelled as an estimate.
+#[derive(Debug, Clone, Serialize)]
+pub struct TurnSpend {
+    pub input_tokens: usize,
+    pub output_tokens: usize,
+    pub total_tokens: usize,
+    pub estimated: bool,
+}
+
+/// Tokens the last turn spent, estimated from the stored transcript. Exact
+/// provider usage is a later task; the flag says this is an estimate.
+#[tauri::command]
+pub fn last_turn_spend() -> Result<TurnSpend, String> {
+    let entries = nerea_core::Transcript::open().entries();
+    let mut input = 0usize;
+    let mut output = 0usize;
+    for entry in entries.iter().rev() {
+        match entry.role {
+            nerea_core::Role::Assistant if output == 0 => {
+                output = nerea_core::estimate_tokens(&entry.content);
+            }
+            nerea_core::Role::User if input == 0 => {
+                input = nerea_core::estimate_tokens(&entry.content);
+                break;
+            }
+            _ => {}
+        }
+    }
+    Ok(TurnSpend {
+        input_tokens: input,
+        output_tokens: output,
+        total_tokens: input + output,
+        estimated: true,
+    })
+}
+
 /// What she proposed and nobody approved yet. Read-only.
 #[tauri::command]
 pub async fn pending_changes() -> Result<Vec<PendingChange>, String> {

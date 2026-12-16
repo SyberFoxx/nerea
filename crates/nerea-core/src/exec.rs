@@ -83,7 +83,6 @@ impl Tools {
                 "brightnessctl",
                 "wl-copy",
                 "grim",
-                "hyprctl",
                 "xdg-open",
                 "pandoc",
                 "ffmpeg",
@@ -198,6 +197,32 @@ pub fn remember_command(key: &str) -> Result<(), String> {
         tools.trust.push(key.to_owned());
     }
     tools.persist()
+}
+
+/// Every command he approved with «Siempre», in the order it was added.
+pub fn trusted_commands() -> Result<Vec<String>, String> {
+    Ok(Tools::load().trust)
+}
+
+/// Revokes one «Siempre»: the next run asks for a click again.
+pub fn forget_command(key: &str) -> Result<bool, String> {
+    let key = key.trim();
+    if key.is_empty() {
+        return Err("no hay comando que olvidar".to_owned());
+    }
+
+    let mut tools = Tools::load();
+    let removed = forget_in(&mut tools, key);
+    if removed {
+        tools.persist()?;
+    }
+    Ok(removed)
+}
+
+fn forget_in(tools: &mut Tools, key: &str) -> bool {
+    let before = tools.trust.len();
+    tools.trust.retain(|trusted| trusted != key);
+    tools.trust.len() != before
 }
 
 /// One validated command.
@@ -515,6 +540,30 @@ mod tests {
     }
 
     #[test]
+    fn forgetting_a_trusted_command_only_removes_that_exact_key() {
+        let mut tools = tools();
+        tools.trust = vec!["playerctl|next".to_owned(), "mihari|--json".to_owned()];
+
+        assert!(forget_in(&mut tools, "playerctl|next"));
+        assert!(!tools.trusts("playerctl|next"));
+        assert!(tools.trusts("mihari|--json"));
+
+        assert!(!forget_in(&mut tools, "playerctl|next"), "already gone");
+        assert!(forget_command("  ").is_err());
+    }
+
+    /// E6/D2: window control is a typed tool now, so the arbitrary-dispatch
+    /// program leaves the allowlist.
+    #[test]
+    fn hyprctl_is_not_in_the_default_allowlist() {
+        let defaults = Tools::defaults();
+        assert!(!defaults.allows("hyprctl"));
+        let err = plan(&defaults, "hyprctl", &args(&["dispatch", "exec", "anything"]), None)
+            .expect_err("hyprctl must be refused");
+        assert!(err.contains("lista de programas"), "{err}");
+    }
+
+    #[test]
     fn mihari_is_allowed_and_its_read_only_queries_are_trusted() {
         let defaults = Tools::defaults();
         assert!(defaults.allows("mihari"));
@@ -559,11 +608,23 @@ mod tests {
         assert!(err.contains("es una ruta"), "{err}");
     }
 
+    fn scratch_root(name: &str) -> (Tools, std::path::PathBuf) {
+        let root = std::env::temp_dir()
+            .join(format!("nerea-exec-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("scratch root");
+        let mut scoped = tools();
+        scoped.roots = vec![root.display().to_string()];
+        (scoped, root)
+    }
+
     #[test]
     fn deleting_a_root_itself_is_refused() {
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/home".to_owned());
-        for target in [format!("{home}/.cache"), format!("{home}/Proyectos"), "/".to_owned()] {
-            let err = plan(&tools(), "rm", &args(&["-rf", &target]), None).expect_err(&target);
+        let (scoped, root) = scratch_root("root-refused");
+        let inside = root.join("cache");
+        std::fs::create_dir_all(&inside).expect("inner dir");
+        for target in [root.display().to_string(), "/".to_owned()] {
+            let err = plan(&scoped, "rm", &args(&["-rf", &target]), None).expect_err(&target);
             assert!(
                 err.contains("carpetas de trabajo")
                     || err.contains("contiene tus carpetas")
@@ -571,14 +632,17 @@ mod tests {
                 "{target}: {err}"
             );
         }
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn deleting_inside_a_root_is_allowed() {
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/home".to_owned());
-        let target = format!("{home}/.cache/mozilla");
-        let planned = plan(&tools(), "rm", &args(&["-rf", &target]), None);
+        let (scoped, root) = scratch_root("root-inside");
+        let target = root.join("cache").join("mozilla");
+        std::fs::create_dir_all(&target).expect("inner dir");
+        let planned = plan(&scoped, "rm", &args(&["-rf", &target.display().to_string()]), None);
         assert!(planned.is_ok(), "{planned:?}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

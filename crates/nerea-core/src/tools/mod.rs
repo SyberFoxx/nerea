@@ -14,6 +14,7 @@ pub mod extract;
 pub mod guard;
 pub mod repos;
 pub mod system;
+pub mod window;
 
 use std::path::{Path, PathBuf};
 
@@ -428,6 +429,38 @@ calling this tool."
             }),
         },
         ToolSpec {
+            name: "window".to_owned(),
+            description: "Inspect and control Hyprland windows with typed actions: `list` \
+shows open windows (class, title, workspace and address); `focus` focuses one window found by \
+`app` (class or title substring) or `address`; `workspace` switches to a workspace by `workspace` \
+number (1-99) or next/prev; `move` moves the focused window, or one found by `app`/`address`, to \
+a workspace. There is no arbitrary dispatcher and no exec here."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["list", "focus", "workspace", "move"],
+                        "description": "list, focus, workspace or move"
+                    },
+                    "app": {
+                        "type": "string",
+                        "description": "Part of the window class or title, like spotify or discord"
+                    },
+                    "address": {
+                        "type": "string",
+                        "description": "Window address from `list`, like 0x55648814f400"
+                    },
+                    "workspace": {
+                        "type": "string",
+                        "description": "Workspace number 1-99, or next/prev"
+                    }
+                },
+                "required": ["action"]
+            }),
+        },
+        ToolSpec {
             name: "clipboard".to_owned(),
             description: "Read or write the desktop clipboard directly, without an approval \
 card. `action: \"read\"` returns the text that is currently copied; `action: \"write\"` replaces \
@@ -525,6 +558,13 @@ pub fn describe(call: &ToolCall) -> String {
         "notify" => format!("avisando «{}»", cut(text("title"), 40)),
         "remind" => format!("programando el recordatorio «{}»", cut(text("what"), 40)),
         "spotify_search" => format!("buscando «{}» en Spotify", cut(text("query"), 40)),
+        "window" => match args.get("action").and_then(Value::as_str).unwrap_or_default() {
+            "list" => "mirando las ventanas abiertas".to_owned(),
+            "focus" => format!("enfocando «{}»", cut(text("app"), 30)),
+            "workspace" => format!("cambiando al escritorio {}", cut(text("workspace"), 20)),
+            "move" => format!("moviendo la ventana al escritorio {}", cut(text("workspace"), 20)),
+            _ => "mirando las ventanas".to_owned(),
+        },
         "run_command" => {
             let args = args.get("args").and_then(Value::as_array).cloned().unwrap_or_default();
             let rendered: Vec<String> =
@@ -691,11 +731,12 @@ pub fn run(call: &ToolCall) -> ToolOutcome {
         "notify" => notify(&args),
         "remind" => crate::reminders::run_tool(&args, &crate::reminders::store_path(), Local::now()),
         "spotify_search" => spotify_search(&args),
+        "window" => window::run(&args),
         "remember" => keep(&args, &cards::dir()),
         other => Err(format!(
             "no tengo una herramienta llamada «{other}». Tengo read_file, list_dir, search, find, \
 remember, processes, system, services, logs, open_app, write_file, edit_file, run_command, \
-docs, clipboard, fetch, repos, notify, remind y spotify_search"
+docs, clipboard, fetch, repos, notify, remind, spotify_search y window"
         )),
     };
 
@@ -1375,9 +1416,32 @@ mod tests {
             assert!(position >= last, "«{name}» salió fuera de orden: {text}");
             last = position;
         }
-        for name in ["clipboard", "fetch", "repos", "notify", "remind", "spotify_search"] {
+        for name in ["clipboard", "fetch", "repos", "notify", "remind", "spotify_search", "window"] {
             assert!(text.contains(name), "falta «{name}»: {text}");
         }
+    }
+
+    #[test]
+    fn describe_names_window_actions() {
+        assert_eq!(
+            describe(&call("window", serde_json::json!({ "action": "list" }))),
+            "mirando las ventanas abiertas"
+        );
+        assert_eq!(
+            describe(&call("window", serde_json::json!({ "action": "focus", "app": "discord" }))),
+            "enfocando «discord»"
+        );
+        assert_eq!(
+            describe(&call("window", serde_json::json!({ "action": "workspace", "workspace": "2" }))),
+            "cambiando al escritorio 2"
+        );
+        assert_eq!(
+            describe(&call(
+                "window",
+                serde_json::json!({ "action": "move", "workspace": "next" })
+            )),
+            "moviendo la ventana al escritorio next"
+        );
     }
 
     #[test]

@@ -210,7 +210,12 @@ mod tests {
     #[test]
     fn writing_into_a_protected_folder_is_refused() {
         let ssh = home().join(".ssh").join("config");
-        let err = resolve_for_write(ssh.to_str().expect("path")).expect_err("must refuse");
+        let err = deny(&ssh).expect_err("must refuse");
+        assert!(err.contains("protegido") || err.contains("credenciales"), "{err}");
+
+        let dir = scratch("protected-write");
+        let secret = dir.join(".env");
+        let err = resolve_for_write(secret.to_str().expect("path")).expect_err("must refuse");
         assert!(err.contains("protegido") || err.contains("credenciales"), "{err}");
     }
 

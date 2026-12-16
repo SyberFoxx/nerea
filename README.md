@@ -337,10 +337,10 @@ cargo clippy --all-targets -- -D warnings
 | **`0.14.1`** | a blank answer explains itself: budget, failing tool, or a provider that sent nothing |
 
 PC control grows one tier at a time, and tier A is read-only on purpose: files, never a shell.
-She asks with a real tool call, the app runs one of twenty named tools — `read_file`, `list_dir`,
+She asks with a real tool call, the app runs one of twenty-one named tools — `read_file`, `list_dir`,
 `search`, `find`, `remember`, `processes`, `system`, `services`, `logs`, `clipboard`, `notify`,
-`fetch`, `repos`, `open_app`, `spotify_search`, `remind`, `write_file`, `edit_file`, `run_command`
-and `docs` — and every call is written to `~/.local/share/nerea/audit.jsonl`, where the history
+`fetch`, `repos`, `open_app`, `spotify_search`, `remind`, `window`, `write_file`, `edit_file`,
+`run_command` and `docs` — and every call is written to `~/.local/share/nerea/audit.jsonl`, where the history
 window shows the last fifty. Search goes inside PDF, Word, OpenDocument and EPUB files when asked,
 and a single message may read at most 16 000 characters: past that, the prompt loses the question
 she was answering. The paths that hold credentials — `~/.ssh`, the keyring, `.env`, `*.pem` — are
@@ -354,7 +354,10 @@ non-text content refused) and `repos` asks mihari for every repository in one co
 model never parses its JSON itself. `remind` saves a reminder in `~/.local/share/nerea/reminders.json`;
 the app fires it as a desktop notification even with the chat closed, and during `[quiet]` hours it
 waits for the window to end. `spotify_search` opens Spotify's own search (`spotify:search:…`) so he
-picks the track instead of her guessing.
+picks the track instead of her guessing. `window` gives typed Hyprland actions — list, focus,
+switch workspace, move a window — and `hyprctl` left the command allowlist, so the old
+`hyprctl dispatch exec` bypass is closed. The chat menu has **Ajustes**: revoke any «Siempre»
+command, toggle voice and see the estimated tokens of the last turn.
 
 ## Design decisions
 
