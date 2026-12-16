@@ -66,6 +66,13 @@ fn idle_limit() -> u64 {
 
 /// The checkout this build belongs to: the ear lives inside it.
 fn repo_root() -> Option<PathBuf> {
+    if let Ok(root) = std::env::var("NEREA_REPO_ROOT") {
+        let root = PathBuf::from(root);
+        if root.join("voice").join("serve_stt.py").is_file() {
+            return Some(root);
+        }
+    }
+
     if let Ok(exe) = std::env::current_exe() {
         for ancestor in exe.ancestors().skip(1) {
             if ancestor.join("voice").join("serve_stt.py").is_file() {

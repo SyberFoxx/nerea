@@ -231,8 +231,9 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
 | `$XDG_RUNTIME_DIR/nerea/line.wav` | the line being played |
 
 `NEREA_DATA_DIR` relocates the first three; `NEREA_BANK_DIR` points at the rendered lines;
-`NEREA_REF_AUDIO` at the reference clip; `NEREA_TTS_URL`, `NEREA_TTS_PORT`, `NEREA_TTS_IDLE_SECS`
-and `NEREA_TTS_PYTHON` tune the engine.
+`NEREA_REF_AUDIO` at the reference clip; `NEREA_REPO_ROOT` points an installed (CI-built) copy at
+the checkout that holds `voice/serve_*.py` and `tools/voice/.venv`; `NEREA_TTS_URL`,
+`NEREA_TTS_PORT`, `NEREA_TTS_IDLE_SECS` and `NEREA_TTS_PYTHON` tune the engine.
 
 ## Debug switches
 
