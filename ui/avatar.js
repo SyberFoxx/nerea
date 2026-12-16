@@ -206,7 +206,7 @@ function setWorking(text) {
 /// blocks, lists, quotes and headings. Built with DOM nodes, never innerHTML,
 /// so any HTML she writes stays literal text.
 function renderInline(parent, text) {
-  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_)/g;
+  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     const start = match.index ?? 0;
