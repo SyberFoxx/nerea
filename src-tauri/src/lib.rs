@@ -36,6 +36,14 @@ pub fn run() {
                 commands::keep_floating();
             });
 
+            // She travels with her person: whenever Hyprland changes the
+            // focused workspace or monitor, her window moves there silently.
+            hypr::watch_events(|line| {
+                if hypr::is_follow_event(line) {
+                    commands::follow_active();
+                }
+            });
+
             // Idle reaper: the engine is expensive and should not sit there all day.
             tauri::async_runtime::spawn(async move {
                 loop {

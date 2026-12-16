@@ -52,7 +52,7 @@ to the left, keeping her feet exactly where they were. Nothing else opens on lau
 
 | | |
 |---|---|
-| **Interaction** | click her to open the chat, `✕` to close it, drag her to move, right-click for the menu, `Esc` to close |
+| **Interaction** | click her to open the chat, `✕` to close it, drag her to move, right-click for the menu, `Esc` to close; she follows the focused workspace and monitor silently, so she is never left behind |
 | **Reactions** | 15 single-frame expressions: `idle`, `tease`, `jealous`, `flirt`, `affection`, `laugh`, `surprise`, `complain`, `sleepy` … |
 | **Voice** | a cloned Japanese voice for short lines; Spanish subtitles stay on screen |
 | **Memory** | three layers: her identity always, a running summary of what happened, and small fact cards she picks by topic; the full log lives in a read-only window |

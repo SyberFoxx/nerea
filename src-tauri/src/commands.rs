@@ -94,6 +94,8 @@ pub(crate) struct OwnWindow {
     pub(crate) y: i32,
     pub(crate) width: i32,
     pub(crate) height: i32,
+    pub(crate) workspace: i64,
+    pub(crate) monitor: i64,
 }
 
 pub(crate) fn own_window(title: &str) -> Option<OwnWindow> {
@@ -116,8 +118,75 @@ pub(crate) fn own_window(title: &str) -> Option<OwnWindow> {
             y: number(at, 1)?,
             width: number(size, 0)?,
             height: number(size, 1)?,
+            workspace: client
+                .get("workspace")
+                .and_then(|workspace| workspace.get("id"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+            monitor: client.get("monitor").and_then(Value::as_i64).unwrap_or(-1),
         })
     })
+}
+
+/// One monitor as the compositor reports it, with its active workspace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Monitor {
+    id: i64,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    focused: bool,
+    workspace: i64,
+}
+
+fn parse_monitors(value: &Value) -> Vec<Monitor> {
+    let Some(list) = value.as_array() else {
+        return Vec::new();
+    };
+
+    list.iter()
+        .filter_map(|monitor| {
+            Some(Monitor {
+                id: monitor.get("id").and_then(Value::as_i64)?,
+                x: monitor.get("x").and_then(Value::as_i64)? as i32,
+                y: monitor.get("y").and_then(Value::as_i64)? as i32,
+                width: monitor.get("width").and_then(Value::as_i64)? as i32,
+                height: monitor.get("height").and_then(Value::as_i64)? as i32,
+                focused: monitor.get("focused").and_then(Value::as_bool).unwrap_or(false),
+                workspace: monitor
+                    .get("activeWorkspace")
+                    .and_then(|workspace| workspace.get("id"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0),
+            })
+        })
+        .collect()
+}
+
+fn monitor_containing(monitors: &[Monitor], x: i32, y: i32) -> Option<Monitor> {
+    monitors.iter().copied().find(|monitor| {
+        x >= monitor.x
+            && x < monitor.x + monitor.width
+            && y >= monitor.y
+            && y < monitor.y + monitor.height
+    })
+}
+
+/// Where her window should sit on the target monitor: the same relative spot
+/// it had on its old monitor, clamped so she never ends up off screen.
+fn follow_position(frame: &OwnWindow, current: Option<Monitor>, target: Monitor) -> (i32, i32) {
+    let (x, y) = match current {
+        Some(current) if current.id != target.id => (
+            target.x + (frame.x - current.x),
+            target.y + (frame.y - current.y),
+        ),
+        _ => (frame.x, frame.y),
+    };
+
+    let max_x = (target.x + target.width - frame.width).max(target.x);
+    let max_y = (target.y + target.height - frame.height).max(target.y);
+    (x.clamp(target.x, max_x), y.clamp(target.y, max_y))
 }
 
 /// Her portrait and the chat are two windows; only one is on screen at a time.
@@ -284,6 +353,43 @@ pub fn keep_floating() {
         if let Some(frame) = own_window(title) {
             crate::hypr::float(&frame.address);
         }
+    }
+}
+
+/// Brings her to the workspace and monitor the person is looking at, without
+/// switching desktops or stealing focus. Called when Hyprland reports a
+/// workspace or monitor change, so she is never left on another screen to be
+/// searched for.
+pub fn follow_active() {
+    let Some(frame) = own_window("nerea-avatar") else {
+        return;
+    };
+    let Some(monitors_json) = hypr_json(&["monitors", "-j"]) else {
+        return;
+    };
+    let monitors = parse_monitors(&monitors_json);
+    let Some(target) = monitors.iter().find(|monitor| monitor.focused).copied() else {
+        return;
+    };
+    if target.workspace <= 0 || (frame.workspace == target.workspace && frame.monitor == target.id) {
+        return;
+    }
+
+    let centre = (frame.x + frame.width / 2, frame.y + frame.height / 2);
+    let current = monitors
+        .iter()
+        .find(|monitor| monitor.id == frame.monitor)
+        .copied()
+        .or_else(|| monitor_containing(&monitors, centre.0, centre.1));
+    let (x, y) = follow_position(&frame, current, target);
+
+    if frame.workspace != target.workspace
+        && !crate::hypr::move_window_to_workspace(&frame.address, target.workspace)
+    {
+        return;
+    }
+    if x != frame.x || y != frame.y {
+        place_window(&frame, x, y);
     }
 }
 
@@ -1278,4 +1384,65 @@ fn show(app: &AppHandle, reply: &mut String, text: &str, talking: &mut bool) {
     }
     reply.push_str(text);
     let _ = app.emit(DELTA_EVENT, Delta { text: text.to_owned() });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn monitor(id: i64, x: i32, y: i32, focused: bool, workspace: i64) -> Monitor {
+        Monitor { id, x, y, width: 1920, height: 1080, focused, workspace }
+    }
+
+    fn frame(x: i32, y: i32, workspace: i64, monitor: i64) -> OwnWindow {
+        OwnWindow {
+            address: "0xdeadbeef".to_owned(),
+            x,
+            y,
+            width: 176,
+            height: 256,
+            workspace,
+            monitor,
+        }
+    }
+
+    #[test]
+    fn monitors_parse_and_pick_the_focused_workspace() {
+        let json = serde_json::json!([
+            {"id": 0, "x": 0, "y": 0, "width": 1920, "height": 1080, "focused": true, "activeWorkspace": {"id": 1, "name": "1"}},
+            {"id": 1, "x": 0, "y": -1080, "width": 1920, "height": 1080, "focused": false, "activeWorkspace": {"id": 2, "name": "2"}}
+        ]);
+        let monitors = parse_monitors(&json);
+        assert_eq!(monitors.len(), 2);
+        assert_eq!(monitors[0].workspace, 1);
+        assert_eq!(monitors[1].y, -1080);
+        assert!(monitors[0].focused);
+        assert!(!monitors[1].focused);
+    }
+
+    #[test]
+    fn following_keeps_her_relative_spot_on_another_monitor() {
+        let top = monitor(0, 0, 0, true, 1);
+        let bottom = monitor(1, 0, -1080, false, 2);
+        // Seated near the bottom-right of the first screen.
+        let her = frame(1600, 700, 1, 0);
+
+        let (x, y) = follow_position(&her, Some(top), bottom);
+        assert_eq!((x, y), (1600, 700 - 1080));
+
+        // Whole-screen offset carries her inside the new monitor.
+        let clamped = follow_position(&her, Some(top), monitor(2, 3840, 0, true, 5));
+        assert_eq!(clamped, (1600 + 3840, 700));
+    }
+
+    #[test]
+    fn following_stays_in_place_on_the_same_monitor_and_clamps_off_screen() {
+        let top = monitor(0, 0, 0, true, 3);
+        let her = frame(900, 300, 1, 0);
+        assert_eq!(follow_position(&her, Some(top), Monitor { workspace: 3, ..top }), (900, 300));
+
+        let wild = frame(5000, -900, 1, 0);
+        let (x, y) = follow_position(&wild, Some(top), top);
+        assert_eq!((x, y), (1920 - 176, 0));
+    }
 }

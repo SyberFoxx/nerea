@@ -212,6 +212,9 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
   it reaches the chat (both measured on `deepseek-v4.1-flash`). Keep the tools declared and free;
   the last round of a turn simply ignores any call it still asks for.
 - **`git pull --ff-only` refuses on a diverged branch** — the updater reports it instead of merging.
+- **She follows the focused workspace and monitor from the event socket** — `hypr::watch_events`
+  moves her with `follow = false, silent = true` so following never switches desktops or steals
+  focus; `follow_position` keeps her relative spot and clamps her inside the target monitor.
 
 ## Where state lives
 
