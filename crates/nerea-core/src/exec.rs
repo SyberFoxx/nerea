@@ -205,9 +205,11 @@ pub fn trusted_commands() -> Result<Vec<String>, String> {
 }
 
 /// Revokes one «Siempre»: the next run asks for a click again.
+///
+/// The key is compared verbatim, not trimmed: `remember_command` stores the
+/// exact fingerprint, and a last argument can legitimately end in whitespace.
 pub fn forget_command(key: &str) -> Result<bool, String> {
-    let key = key.trim();
-    if key.is_empty() {
+    if key.trim().is_empty() {
         return Err("no hay comando que olvidar".to_owned());
     }
 
@@ -280,6 +282,13 @@ pub fn plan(tools: &Tools, program: &str, args: &[String], cwd: Option<&str>) ->
         return Err(format!(
             "«{name}» pide permisos de administrador, y eso lo hacés vos, no yo"
         ));
+    }
+    if name == "hyprctl" {
+        return Err(
+            "«hyprctl» no se ejecuta como comando: el control de ventanas va por la herramienta \
+tipada window"
+                .to_owned(),
+        );
     }
     if !tools.allows(name) {
         return Err(format!(
@@ -542,7 +551,11 @@ mod tests {
     #[test]
     fn forgetting_a_trusted_command_only_removes_that_exact_key() {
         let mut tools = tools();
-        tools.trust = vec!["playerctl|next".to_owned(), "mihari|--json".to_owned()];
+        tools.trust = vec![
+            "playerctl|next".to_owned(),
+            "mihari|--json".to_owned(),
+            "notify-send|Hola ".to_owned(),
+        ];
 
         assert!(forget_in(&mut tools, "playerctl|next"));
         assert!(!tools.trusts("playerctl|next"));
@@ -550,6 +563,20 @@ mod tests {
 
         assert!(!forget_in(&mut tools, "playerctl|next"), "already gone");
         assert!(forget_command("  ").is_err());
+
+        // A trailing space is part of the stored key and must still match.
+        assert!(forget_in(&mut tools, "notify-send|Hola "));
+        assert!(!tools.trusts("notify-send|Hola "));
+        assert!(tools.trusts("mihari|--json"));
+    }
+
+    #[test]
+    fn hyprctl_is_refused_even_if_a_config_lists_it() {
+        let mut configured = tools();
+        configured.allow.push("hyprctl".to_owned());
+        let err = plan(&configured, "hyprctl", &args(&["dispatch", "exec", "anything"]), None)
+            .expect_err("hyprctl must never run through run_command");
+        assert!(err.contains("herramienta tipada"), "{err}");
     }
 
     /// E6/D2: window control is a typed tool now, so the arbitrary-dispatch
@@ -560,7 +587,7 @@ mod tests {
         assert!(!defaults.allows("hyprctl"));
         let err = plan(&defaults, "hyprctl", &args(&["dispatch", "exec", "anything"]), None)
             .expect_err("hyprctl must be refused");
-        assert!(err.contains("lista de programas"), "{err}");
+        assert!(err.contains("herramienta tipada"), "{err}");
     }
 
     #[test]

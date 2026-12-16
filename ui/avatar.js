@@ -403,6 +403,7 @@ async function loadPending() {
 async function openPanel() {
   if (panelOpen) return;
   panelOpen = true;
+  if (settingsBlock) settingsBlock.hidden = true;
 
   // Her reply lives in the chat now; a box over it would clip its own tail.
   subtitle.hidden = true;
@@ -638,8 +639,13 @@ async function loadSettings() {
     forget.textContent = "Olvidar";
     forget.addEventListener("click", async () => {
       forget.disabled = true;
-      await invoke("forget_trusted_command", { key }).catch(() => {});
-      addBubble("murmur", `Listo: la próxima vez que quiera «${key}» te voy a preguntar.`);
+      const removed = await invoke("forget_trusted_command", { key }).catch(() => false);
+      addBubble(
+        "murmur",
+        removed
+          ? `Listo: la próxima vez que quiera «${key}» te voy a preguntar.`
+          : `Ese comando ya no estaba en la lista.`,
+      );
       await loadSettings();
     });
 
