@@ -34,6 +34,17 @@ fn base_url() -> String {
     std::env::var("NEREA_TTS_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned())
 }
 
+/// Where an installed copy keeps the machine-local voice files:
+/// `~/.local/share/nerea/voice`.
+pub(crate) fn installed_voice_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("share"))
+        })?;
+    Some(base.join("nerea").join("voice"))
+}
+
 /// The reference clip the voice was cloned from. Machine-local by nature.
 pub fn reference_audio() -> Option<PathBuf> {
     if let Ok(path) = std::env::var("NEREA_REF_AUDIO") {
@@ -48,6 +59,13 @@ pub fn reference_audio() -> Option<PathBuf> {
 
     if from_bank.is_some() {
         return from_bank;
+    }
+
+    if let Some(installed) = installed_voice_dir()
+        .map(|dir| dir.join("ref").join("semiramis-ref.wav"))
+        .filter(|path| path.is_file())
+    {
+        return Some(installed);
     }
 
     // The engine runs from its own directory, so a relative path would point

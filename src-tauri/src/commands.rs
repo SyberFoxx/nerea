@@ -483,6 +483,12 @@ fn bank_dir(app: &AppHandle) -> PathBuf {
         }
     }
 
+    if let Some(installed) = crate::voice::installed_voice_dir().map(|dir| dir.join("bank"))
+        && installed.is_dir()
+    {
+        return installed;
+    }
+
     PathBuf::from("assets/voice/bank")
 }
 
@@ -517,27 +523,40 @@ pub async fn update_status() -> Result<crate::update::UpdateStatus, String> {
         .map_err(|err| err.to_string())
 }
 
-/// Pulls the checkout and rebuilds. The caller restarts into the new binary.
+/// Pulls the checkout and rebuilds, or downloads the rolling release and
+/// replaces this binary. The caller restarts into the new binary.
 #[tauri::command]
 pub async fn update_apply(app: AppHandle) -> Result<(), String> {
-    let _ = app.emit(UPDATE_EVENT, "pull");
+    if crate::update::is_checkout() {
+        let _ = app.emit(UPDATE_EVENT, "pull");
 
-    if let Err(err) = tauri::async_runtime::spawn_blocking(crate::update::pull)
-        .await
-        .map_err(|err| err.to_string())?
-    {
-        let _ = app.emit(UPDATE_EVENT, err.clone());
-        return Err(err);
-    }
+        if let Err(err) = tauri::async_runtime::spawn_blocking(crate::update::pull)
+            .await
+            .map_err(|err| err.to_string())?
+        {
+            let _ = app.emit(UPDATE_EVENT, err.clone());
+            return Err(err);
+        }
 
-    let _ = app.emit(UPDATE_EVENT, "build");
+        let _ = app.emit(UPDATE_EVENT, "build");
 
-    if let Err(err) = tauri::async_runtime::spawn_blocking(crate::update::build)
-        .await
-        .map_err(|err| err.to_string())?
-    {
-        let _ = app.emit(UPDATE_EVENT, err.clone());
-        return Err(err);
+        if let Err(err) = tauri::async_runtime::spawn_blocking(crate::update::build)
+            .await
+            .map_err(|err| err.to_string())?
+        {
+            let _ = app.emit(UPDATE_EVENT, err.clone());
+            return Err(err);
+        }
+    } else {
+        let _ = app.emit(UPDATE_EVENT, "download");
+
+        if let Err(err) = tauri::async_runtime::spawn_blocking(crate::update::apply_release)
+            .await
+            .map_err(|err| err.to_string())?
+        {
+            let _ = app.emit(UPDATE_EVENT, err.clone());
+            return Err(err);
+        }
     }
 
     let _ = app.emit(UPDATE_EVENT, "restarting");

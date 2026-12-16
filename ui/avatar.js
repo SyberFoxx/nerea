@@ -441,17 +441,30 @@ async function refreshUpdate() {
   if (!updateEntry) return;
 
   const status = await invoke("update_status").catch(() => null);
-  if (!status || !status.repo) {
+  if (!status) {
     updateEntry.hidden = true;
     return;
   }
 
-  if (status.behind > 0) {
+  if (status.mode === "checkout") {
+    if (status.behind > 0) {
+      updateEntry.hidden = false;
+      updateEntry.disabled = status.dirty;
+      updateEntry.textContent = status.dirty
+        ? `Actualizar (${status.behind}) — hay cambios sin commitear`
+        : `Actualizar (${status.behind} nuevo${status.behind === 1 ? "" : "s"})`;
+      return;
+    }
+    updateEntry.hidden = true;
+    return;
+  }
+
+  if (status.mode === "release" && status.available) {
     updateEntry.hidden = false;
-    updateEntry.disabled = status.dirty;
-    updateEntry.textContent = status.dirty
-      ? `Actualizar (${status.behind}) — hay cambios sin commitear`
-      : `Actualizar (${status.behind} nuevo${status.behind === 1 ? "" : "s"})`;
+    updateEntry.disabled = !status.can_update;
+    updateEntry.textContent = status.can_update
+      ? `Actualizar (${status.latest || "versión nueva"})`
+      : `Actualizar — ${status.note || "no se puede"}`;
     return;
   }
 
@@ -558,6 +571,7 @@ function toggleMenu() {
   const open = menu.hidden;
   menu.hidden = !open;
   menuButton.setAttribute("aria-expanded", String(open));
+  if (open) refreshUpdate();
 }
 
 /* -------------------------------------------------------------- sending */
@@ -780,13 +794,17 @@ async function start() {
   await tauri.event.listen("nerea://update", (event) => {
     const state = event.payload;
     const line =
-      state === "build"
-        ? "Compilando la versión nueva…"
-        : state === "restarting"
-          ? "Listo. Reiniciando."
-          : typeof state === "string"
-            ? state
-            : "";
+      state === "pull"
+        ? "Trayendo los cambios del repo…"
+        : state === "download"
+          ? "Bajando la versión nueva…"
+          : state === "build"
+            ? "Compilando la versión nueva…"
+            : state === "restarting"
+              ? "Listo. Reiniciando."
+              : typeof state === "string"
+                ? state
+                : "";
     if (line) addBubble("murmur", line);
   });
 
@@ -959,7 +977,7 @@ async function start() {
       }
       clearTimeout(armUpdate);
       armUpdate = null;
-      addBubble("murmur", "Trayendo los cambios del repo…");
+      addBubble("murmur", "Buscando la actualización…");
       try {
         await invoke("update_apply");
       } catch (error) {

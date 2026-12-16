@@ -223,6 +223,7 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
 | `~/.local/share/nerea/memory.json` | running summary + the timestamp it covers |
 | `~/.local/share/nerea/cards/<topic>.md` | one knowledge card per topic: front matter, then the facts as bullets |
 | `~/.local/share/nerea/audit.jsonl` | one line per tool call: when, what, arguments, outcome |
+| `~/.local/share/nerea/voice/` | bank and reference clip for an installed copy (`NEREA_BANK_DIR` still wins) |
 | `/tmp/nerea-tts.log` | engine output when the app starts it |
 | `$XDG_RUNTIME_DIR/nerea/line.wav` | the line being played |
 
@@ -248,7 +249,8 @@ and `NEREA_TTS_PYTHON` tune the engine.
 | `NEREA_MIC=default` | capture device for `arecord` |
 | `NEREA_STT_MODEL=small` | whisper model; `base` is faster and worse in Spanish |
 | `NEREA_SAY_TEST="…"` | run one sentence through the whole voice path |
-| `NEREA_AUTO_UPDATE=1` | pull, rebuild and restart if behind |
+| `NEREA_AUTO_UPDATE=1` | apply the update (pull+build in a checkout, rolling release when installed) and restart |
+| `NEREA_UPDATE_MANIFEST=…` | override the rolling-release manifest URL for testing |
 
 ## Releasing
 
@@ -256,7 +258,11 @@ and `NEREA_TTS_PYTHON` tune the engine.
 2. `git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z`.
 3. `.github/workflows/release.yml` builds on `ubuntu-22.04`, which is what keeps the artifacts at
    glibc 2.34 (Ubuntu 22.04+). `.deb`, tarball and AppImage land on the release.
-4. `dist/` is local scratch and gitignored; the release is the artifact.
+4. Every push to `main` also runs `.github/workflows/rolling.yml`: it builds the binary, writes
+   `latest.json` with the commit and sha256, and replaces the assets on the `rolling` prerelease.
+   Installed copies read that manifest to self-update; set `NEREA_BUILD_COMMIT` in CI so the
+   embedded commit always matches the published manifest.
+5. `dist/` is local scratch and gitignored; the release is the artifact.
 
 Never build the release artifacts on the rolling host: they would require glibc 2.39 and only run on
 Ubuntu 24.04+.

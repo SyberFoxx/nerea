@@ -1,0 +1,75 @@
+name: rolling
+
+# Publishes every push to main as a single rolling release, so an installed
+# Nerea can update itself: it reads `latest.json`, verifies the sha256 of the
+# binary and atomically replaces itself in ~/.local/bin.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rolling-main
+  cancel-in-progress: true
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev \
+            libayatana-appindicator3-dev patchelf build-essential file
+
+      - name: Build the binary
+        env:
+          NEREA_BUILD_COMMIT: ${{ github.sha }}
+        run: cargo build --release -p nerea-desktop
+
+      - name: Write the manifest
+        env:
+          COMMIT: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p dist
+          cp target/release/nerea-desktop dist/nerea-desktop-x86_64-linux
+          chmod 755 dist/nerea-desktop-x86_64-linux
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)"
+          sha="$(sha256sum dist/nerea-desktop-x86_64-linux | cut -d' ' -f1)"
+          VERSION="$version" SHA="$sha" python3 - <<'PY'
+          import datetime, json, os
+
+          manifest = {
+              "version": os.environ["VERSION"],
+              "commit": os.environ["COMMIT"],
+              "built_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "asset_url": f"https://github.com/{os.environ['REPO']}/releases/download/rolling/nerea-desktop-x86_64-linux",
+              "sha256": os.environ["SHA"],
+          }
+          with open("dist/latest.json", "w", encoding="utf-8") as handle:
+              json.dump(manifest, handle, indent=2)
+              handle.write("\n")
+          PY
+          cat dist/latest.json
+
+      - name: Publish the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view rolling >/dev/null 2>&1; then
+            gh release create rolling --prerelease \
+              --title "Rolling build (main)" \
+              --notes "Automatic build of main. Installed Nerea copies update from here."
+          fi
+          gh release upload rolling dist/nerea-desktop-x86_64-linux dist/latest.json --clobber

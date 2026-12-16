@@ -29,6 +29,8 @@ jobs:
             libayatana-appindicator3-dev patchelf build-essential file
 
       - name: Build the binary
+        env:
+          NEREA_BUILD_COMMIT: ${{ github.sha }}
         run: cargo build --release -p nerea-desktop
 
       - name: Bundle the AppImage

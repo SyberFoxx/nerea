@@ -195,15 +195,18 @@ pub fn run() {
                     std::thread::sleep(std::time::Duration::from_secs(3));
                     let status = update::status();
                     eprintln!(
-                        "nerea update: behind={} dirty={} can={}",
-                        status.behind, status.dirty, status.can_update
+                        "nerea update: mode={} available={} can={} note={}",
+                        status.mode,
+                        status.available,
+                        status.can_update,
+                        status.note.as_deref().unwrap_or("-")
                     );
                     if !status.can_update {
                         return;
                     }
-                    match update::pull().and_then(|_| update::build()) {
+                    match update::apply() {
                         Ok(()) => {
-                            eprintln!("nerea update: rebuilt, restarting");
+                            eprintln!("nerea update: applied, restarting");
                             handle.restart();
                         }
                         Err(err) => eprintln!("nerea update: failed: {err}"),

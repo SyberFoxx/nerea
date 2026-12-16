@@ -115,9 +115,18 @@ cargo run -p nerea-cli -- providers               # providers, models, key state
 
 ### Updating
 
-The panel menu offers **Actualizar (N)** whenever the checkout is behind its upstream. One press runs
-`git pull --ff-only`, rebuilds the release binary and restarts into it. A dirty working tree, a
-diverged branch or a failed build leaves everything as it was and says why in the chat log.
+Two shapes, one menu entry. A binary running from the checkout offers **Actualizar (N)** when the
+branch is behind its upstream and runs `git pull --ff-only`, rebuilds the release binary and restarts
+into it; a dirty tree, a diverged branch or a failed build leaves everything as it was and says why
+in the chat log. An installed copy (outside any checkout, typically `~/.local/bin`) reads the rolling
+release manifest that `.github/workflows/rolling.yml` publishes on every push to `main`, downloads
+the new binary, verifies its sha256 and replaces itself atomically before restarting. Only the click
+applies it.
+
+The manifest lives at
+`https://github.com/SyberFoxx/nerea/releases/download/rolling/latest.json`; `NEREA_UPDATE_MANIFEST`
+overrides the URL for testing. The build embeds its commit through `build.rs` (or
+`NEREA_BUILD_COMMIT` in CI), so an installed copy knows whether the rolling release is newer.
 
 ```bash
 NEREA_AUTO_UPDATE=1 cargo run -p nerea-desktop   # the same path, headless, for testing
@@ -385,8 +394,8 @@ so the old `hyprctl dispatch exec` bypass is closed. The chat menu has a **Voz**
 
 - If the engine dies mid-session, speech stops until the cooldown retries: the app notices the
   child is gone but does not restart it within three minutes of a failure.
-- Installed packages do not self-update yet; only a checkout does. That needs signed releases and a
-  feed, which is the next step after the CI pipeline settles.
+- Rolling updates trust the HTTPS manifest and compare the sha256 it carries; there is no separate
+  signing key yet. A package installed under `/usr` cannot replace itself and says so.
 - Recall is lexical: a question that shares no words with the old turns finds nothing. Embeddings
   would fix that, and would cost a model download plus a vector store.
 - One turn in flight at a time; the input is disabled while streaming.

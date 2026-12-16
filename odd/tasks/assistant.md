@@ -59,7 +59,7 @@ compiló.
 
 - [ ] D1 — papelera real — hoy borra de verdad solo dentro de las raíces permitidas; fuera de eso no hay trash
 - [x] D2 — `hyprctl dispatch exec <cualquier cosa>` — bypass conocido de la allowlist, todavía sin sellar; se cierra cuando exista E6
-- [ ] D3 — actualización propia — hay release y la app instalada no se entera
+- [x] D3 — actualización propia — hay release y la app instalada no se entera
 - [x] D4 — CI corre la suite — compila artefactos y no corre los tests: un release roto puede salir verde
 - [ ] D5 — recall semántico — hoy es léxico; una paráfrasis no encuentra el turno viejo
 - [ ] D6 — el CLI no tiene herramientas — no hay forma headless de probar las que tiene la app
