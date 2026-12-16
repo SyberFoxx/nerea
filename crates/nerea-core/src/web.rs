@@ -192,10 +192,13 @@ pub fn html_to_text(html: &str) -> String {
 }
 
 /// The closing `>` of a tag, ignoring `>` inside quoted attribute values.
+/// A quote only opens a value right after `=`, so an unquoted apostrophe like
+/// `title=it's` cannot swallow the rest of the page.
 fn find_tag_end(html: &str, start: usize) -> Option<usize> {
     let bytes = html.as_bytes();
     let mut quote: Option<u8> = None;
     let mut i = start + 1;
+    let mut after_equals = false;
     while i < bytes.len() {
         let byte = bytes[i];
         match quote {
@@ -205,12 +208,19 @@ fn find_tag_end(html: &str, start: usize) -> Option<usize> {
                 }
             }
             None => {
-                if byte == b'\'' || byte == b'"' {
+                if (byte == b'\'' || byte == b'"') && after_equals {
                     quote = Some(byte);
                 } else if byte == b'>' {
                     return Some(i);
                 }
             }
+        }
+        if quote.is_none() {
+            after_equals = match byte {
+                b'=' => true,
+                b if b.is_ascii_whitespace() => after_equals,
+                _ => false,
+            };
         }
         i += 1;
     }
@@ -340,6 +350,14 @@ mod tests {
         assert!(text.contains("link"), "{text}");
         assert!(text.contains("después"), "{text}");
         assert!(!text.contains("b\">"), "{text}");
+    }
+
+    #[test]
+    fn an_unquoted_apostrophe_does_not_swallow_the_rest() {
+        let text = html_to_text("<a title=it's>link</a><p>después</p>");
+
+        assert!(text.contains("link"), "{text}");
+        assert!(text.contains("después"), "{text}");
     }
 
     #[tokio::test]

@@ -31,14 +31,23 @@ pub fn now_ms() -> i64 {
         .unwrap_or_default()
 }
 
-/// Every stored reminder, sorted by when it fires.
+/// Every stored reminder, sorted by when it fires. A broken file reads as empty
+/// here; mutating paths use `load_checked` so a corrupt store is never overwritten.
 pub fn load(path: &Path) -> Vec<Reminder> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
+    load_checked(path).unwrap_or_default()
+}
+
+/// Reads the store without hiding a damaged file: mutating callers need the error.
+pub fn load_checked(path: &Path) -> Result<Vec<Reminder>, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(format!("no pude leer los recordatorios: {err}")),
     };
-    let mut reminders: Vec<Reminder> = serde_json::from_str(&text).unwrap_or_default();
+    let mut reminders: Vec<Reminder> =
+        serde_json::from_str(&text).map_err(|err| format!("los recordatorios están dañados: {err}"))?;
     reminders.sort_by_key(|reminder| reminder.at_ms);
-    reminders
+    Ok(reminders)
 }
 
 fn save(path: &Path, reminders: &[Reminder]) -> Result<(), String> {
@@ -61,7 +70,7 @@ pub fn schedule_in(path: &Path, text: &str, at_ms: i64, now_ms: i64) -> Result<R
         return Err("esa hora ya pasó: pedime un momento futuro".to_owned());
     }
 
-    let mut reminders = load(path);
+    let mut reminders = load_checked(path)?;
     let id = reminders.iter().map(|reminder| reminder.id).max().unwrap_or(0) + 1;
     let reminder = Reminder { id, at_ms, text };
     reminders.push(reminder.clone());
@@ -71,7 +80,7 @@ pub fn schedule_in(path: &Path, text: &str, at_ms: i64, now_ms: i64) -> Result<R
 
 /// Removes and returns every reminder due at `now_ms`.
 pub fn take_due(path: &Path, now_ms: i64) -> Result<Vec<Reminder>, String> {
-    let reminders = load(path);
+    let reminders = load_checked(path)?;
     let (due, rest): (Vec<Reminder>, Vec<Reminder>) =
         reminders.into_iter().partition(|reminder| reminder.at_ms <= now_ms);
     if due.is_empty() {
@@ -222,6 +231,17 @@ mod tests {
         assert_eq!(rest.len(), 1);
         assert_eq!(rest[0].text, "llamar");
         assert!(load(&path).is_empty());
+    }
+
+    #[test]
+    fn a_corrupt_store_is_an_error_and_is_not_overwritten() {
+        let path = scratch("corrupt");
+        std::fs::write(&path, "esto no es JSON").expect("fixture");
+        let before = std::fs::read(&path).expect("read fixture");
+
+        assert!(schedule_in(&path, "x", 2_000_000, 1_000_000).is_err());
+        assert!(take_due(&path, 2_000_000).is_err());
+        assert_eq!(std::fs::read(&path).expect("still there"), before);
     }
 
     #[test]

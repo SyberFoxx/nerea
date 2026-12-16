@@ -16,10 +16,10 @@ pub fn send(title: &str, body: &str) -> Result<(), String> {
 
     if !output.status.success() {
         let why = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
-            "notify-send falló: {}",
-            why.trim().chars().take(200).collect::<String>()
-        ));
+        let trimmed = why.trim();
+        let shown: String = trimmed.chars().take(200).collect();
+        let suffix = if trimmed.chars().count() > 200 { "…" } else { "" };
+        return Err(format!("notify-send falló: {shown}{suffix}"));
     }
     Ok(())
 }

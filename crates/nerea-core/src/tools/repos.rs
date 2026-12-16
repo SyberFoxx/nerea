@@ -203,6 +203,7 @@ fn commit_parts(commit: &Commit) -> Vec<String> {
     parts
 }
 
+/// The compact line keeps the baseline format: date and subject, no hash.
 fn last_text(repo: &Repo) -> String {
     if repo.no_commits {
         return "sin commits".to_owned();
@@ -210,7 +211,14 @@ fn last_text(repo: &Repo) -> String {
     let Some(last) = &repo.last else {
         return "sin commits".to_owned();
     };
-    let parts = commit_parts(last);
+    let mut parts = Vec::new();
+    if let Some(date) = date(&last.when) {
+        parts.push(date);
+    }
+    let subject = cut(&one_line(&last.subject), SUBJECT_CHARS);
+    if !subject.is_empty() {
+        parts.push(subject);
+    }
     if parts.is_empty() { "sin commits".to_owned() } else { format!("último: {}", parts.join(" · ")) }
 }
 
@@ -439,6 +447,17 @@ mod tests {
         let err = summarize(SAMPLE, Some("no-existe")).expect_err("unknown");
         assert!(err.contains("no encontré"), "{err}");
         assert!(err.contains("nerea, nerea_bot"), "{err}");
+    }
+
+    #[test]
+    fn the_compact_line_keeps_the_baseline_format_without_the_hash() {
+        let text = summarize(SAMPLE, None).expect("summary");
+        let line = text.lines().find(|line| line.starts_with("- nerea |")).expect("nerea line");
+        assert!(
+            line.ends_with("último: 2026-12-16 · feat: clipboard tool, trusted mihari and tool-first prompt"),
+            "{line}"
+        );
+        assert!(!line.contains("abcdef1"), "the summary never carried the hash: {line}");
     }
 
     #[test]
