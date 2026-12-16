@@ -321,6 +321,28 @@ broken, it does not restart anything."
             }),
         },
         ToolSpec {
+            name: "clipboard".to_owned(),
+            description: "Read or write the desktop clipboard directly, without an approval \
+card. `action: \"read\"` returns the text that is currently copied; `action: \"write\"` replaces \
+the clipboard with `text`. Use this instead of wl-paste or wl-copy through run_command."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["read", "write"],
+                        "description": "\"read\" for the current clipboard text, \"write\" to replace it"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "Text to put in the clipboard. Required when action is \"write\""
+                    }
+                },
+                "required": ["action"]
+            }),
+        },
+        ToolSpec {
             name: "remember".to_owned(),
             description: "Save a durable fact in your own memory cards, one card per topic. Use it \
 ONLY when the user explicitly asks you to remember something important (\"recuerda esto\", \"anotá \
@@ -400,6 +422,13 @@ pub fn describe(call: &ToolCall) -> String {
         "system" => "mirando la salud de la máquina".to_owned(),
         "services" => "mirando los servicios".to_owned(),
         "logs" => "leyendo los errores del sistema".to_owned(),
+        "clipboard" => {
+            if args.get("action").and_then(Value::as_str) == Some("write") {
+                "copiando al portapapeles".to_owned()
+            } else {
+                "leyendo el portapapeles".to_owned()
+            }
+        }
         other => format!("usando {other}"),
     }
 }
@@ -541,11 +570,12 @@ pub fn run(call: &ToolCall) -> ToolOutcome {
             number_arg(&args, "lines").unwrap_or(20),
             args.get("priority").and_then(Value::as_str).unwrap_or("err"),
         ),
+        "clipboard" => clipboard(&args),
         "remember" => keep(&args, &cards::dir()),
         other => Err(format!(
             "no tengo una herramienta llamada «{other}». Tengo read_file, list_dir, search, find, \
-remember, processes, system, services, logs, open_app, write_file, edit_file, run_command y \
-docs"
+docs, run_command, open_app, write_file, edit_file, processes, system, services, logs, \
+clipboard y remember"
         )),
     };
 
@@ -911,6 +941,72 @@ fn propose_edit(args: &Value) -> Result<String, String> {
 en el chat.",
         change.id, change.path
     ))
+}
+
+/// Reads or writes the Wayland clipboard. A typed action, not a command: the
+/// model never picks a program, so reading what he already copied costs no card.
+fn clipboard(args: &Value) -> Result<String, String> {
+    match args.get("action").and_then(Value::as_str).unwrap_or_default().trim() {
+        "read" => read_clipboard(),
+        "write" => write_clipboard(string_arg(args, "text")?),
+        other => Err(format!(
+            "acción de portapapeles desconocida «{other}»: usá read o write"
+        )),
+    }
+}
+
+fn read_clipboard() -> Result<String, String> {
+    let output = std::process::Command::new("wl-paste")
+        .arg("--no-newline")
+        .output()
+        .map_err(|err| format!("no pude leer el portapapeles: {err}"))?;
+
+    if !output.status.success() {
+        let why = String::from_utf8_lossy(&output.stderr);
+        if why.trim().is_empty() || why.contains("Nothing is copied") {
+            return Ok("El portapapeles está vacío.".to_owned());
+        }
+        if why.contains("No suitable type") {
+            return Ok("En el portapapeles no hay texto (puede ser una imagen o archivos).".to_owned());
+        }
+        return Err(format!("wl-paste falló: {}", cut(why.trim(), 200)));
+    }
+
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    if text.is_empty() {
+        return Ok("El portapapeles está vacío.".to_owned());
+    }
+    let chars = text.chars().count();
+    Ok(clip(format!("Texto en el portapapeles ({chars} caracteres):\n{text}")))
+}
+
+fn write_clipboard(text: &str) -> Result<String, String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("wl-copy")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|err| format!("no pude escribir el portapapeles: {err}"))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(text.as_bytes())
+            .map_err(|err| format!("no pude mandar el texto a wl-copy: {err}"))?;
+    }
+
+    let output = child
+        .wait_with_output()
+        .map_err(|err| format!("wl-copy no terminó: {err}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "wl-copy falló: {}",
+            cut(String::from_utf8_lossy(&output.stderr).trim(), 200)
+        ));
+    }
+    Ok(format!("Copiado al portapapeles: {} caracteres.", text.chars().count()))
 }
 
 /// The only writing tool, and it takes no path: the file name comes from a
@@ -1332,5 +1428,48 @@ mod tests {
 
         assert!(line.contains("última ronda"), "{line}");
         assert!(line.contains("lo hago primero"), "{line}");
+    }
+
+    /// `cargo test` has no clipboard of its own: this is the live probe, run
+    /// with `cargo test -- --ignored` on a Wayland session.
+    #[test]
+    #[ignore = "needs the Wayland session"]
+    fn clipboard_reads_and_writes_without_a_command() {
+        let read = run(&call("clipboard", serde_json::json!({ "action": "read" })));
+        assert!(read.ok, "{}", read.observation);
+
+        let write = run(&call(
+            "clipboard",
+            serde_json::json!({ "action": "write", "text": "nerea-clipboard-test" }),
+        ));
+        assert!(write.ok, "{}", write.observation);
+        assert!(write.observation.contains("20 caracteres"), "{}", write.observation);
+
+        let back = run(&call("clipboard", serde_json::json!({ "action": "read" })));
+        assert!(back.ok, "{}", back.observation);
+        assert!(back.observation.contains("nerea-clipboard-test"), "{}", back.observation);
+    }
+
+    #[test]
+    fn clipboard_refuses_an_unknown_action_and_a_missing_text() {
+        let unknown = run(&call("clipboard", serde_json::json!({ "action": "wipe" })));
+        assert!(!unknown.ok);
+        assert!(unknown.observation.contains("read o write"), "{}", unknown.observation);
+
+        let empty = run(&call("clipboard", serde_json::json!({ "action": "write" })));
+        assert!(!empty.ok);
+        assert!(empty.observation.contains("falta «text»"), "{}", empty.observation);
+    }
+
+    #[test]
+    fn describe_names_both_clipboard_actions() {
+        let read = describe(&call("clipboard", serde_json::json!({ "action": "read" })));
+        assert_eq!(read, "leyendo el portapapeles");
+
+        let write = describe(&call(
+            "clipboard",
+            serde_json::json!({ "action": "write", "text": "hola" }),
+        ));
+        assert_eq!(write, "copiando al portapapeles");
     }
 }

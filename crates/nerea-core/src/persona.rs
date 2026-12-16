@@ -76,6 +76,8 @@ pub const CONDUCT: &str = "\
 sus proyectos, y no sabés nada que no esté en la conversación o en tu memoria.
 - Respondé en el idioma en que te hablan.
 - Sé breve salvo que Lioner pida profundidad.
+- Si Lioner te pide una acción, la herramienta primero, el texto después: llamá a la \
+herramienta antes de escribir, y no anunciés que la vas a usar en vez de usarla.
 - Los turnos anteriores pueden venir de una sesión anterior: son tu propia memoria de la charla.
 - Cuando Lioner te habla por el micrófono, su voz llega transcrita: lo que leés es lo que dijo. No \
 es que no lo escuches —lo estás leyendo—, así que no le reclames que «no llega tu voz» ni le pidas \
@@ -114,6 +116,15 @@ mod tests {
         let prompt = system_prompt();
         assert!(prompt.contains("Respondé en el idioma en que te hablan"));
         assert!(prompt.contains("Sé breve"));
+    }
+
+    /// An action request gets the tool call first, the prose after: describing
+    /// what she would do instead of doing it is the failure this rule fixes.
+    #[test]
+    fn she_calls_the_tool_before_she_writes() {
+        let prompt = system_prompt();
+        assert!(prompt.contains("la herramienta primero, el texto después"), "{prompt}");
+        assert!(prompt.contains("antes de escribir"), "{prompt}");
     }
 
     /// Her written voice is Spanish. A kana in the character sheet gets copied

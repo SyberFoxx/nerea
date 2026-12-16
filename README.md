@@ -337,16 +337,18 @@ cargo clippy --all-targets -- -D warnings
 | **`0.14.1`** | a blank answer explains itself: budget, failing tool, or a provider that sent nothing |
 
 PC control grows one tier at a time, and tier A is read-only on purpose: files, never a shell.
-She asks with a real tool call, the app runs one of fourteen named tools — `read_file`, `list_dir`,
-`search`, `find`, `remember`, `processes`, `system`, `services`, `logs`, `open_app`, `write_file`
-and `edit_file`, `run_command` and `docs` — and every call is written to `~/.local/share/nerea/audit.jsonl`, where the
-history window shows the last fifty. Search goes
+She asks with a real tool call, the app runs one of fifteen named tools — `read_file`, `list_dir`,
+`search`, `find`, `remember`, `processes`, `system`, `services`, `logs`, `clipboard`, `open_app`,
+`write_file`, `edit_file`, `run_command` and `docs` — and every call is written to
+`~/.local/share/nerea/audit.jsonl`, where the history window shows the last fifty. Search goes
 inside PDF, Word, OpenDocument and EPUB files when asked, and a single message may read at most
 16 000 characters: past that, the prompt loses the question she was answering. The paths that hold
 credentials — `~/.ssh`, the keyring, `.env`, `*.pem` — are refused before she ever sees them, and a
-symlink cannot walk around that. `open_app` is the one that needs no approval card: the name is all
-she chooses, and the program with its exact arguments comes from the `.desktop` file you installed,
-so "abrí spotify" cannot turn into "abrí spotify --something-else".
+symlink cannot walk around that. `open_app` and `clipboard` are the two action tools that need no
+approval card: the model never picks a program. For `open_app` the name is all she chooses, and the
+program with its exact arguments comes from the `.desktop` file you installed, so "abrí spotify"
+cannot turn into "abrí spotify --something-else"; `clipboard` is a typed `read` / `write` action,
+so reading what you already copied does not cost a card.
 
 ## Design decisions
 

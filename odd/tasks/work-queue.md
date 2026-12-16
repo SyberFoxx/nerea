@@ -8,6 +8,10 @@ acceptance line was observed, not when the code compiled.
 Source documents: `system-access-tiers.md` (tool surface and gaps) and
 `memory-layers.md` (memory). This file is the queue; those files are the reasoning.
 
+The assistant layer — initiative, wake word, overlay, voice — and the bridge with
+`mihari` live in `assistant.md`, as checkboxes `mihari` can count. This queue is
+the order of execution; that file is the what.
+
 ## Queue
 
 | id | task | why it matters | size | state |

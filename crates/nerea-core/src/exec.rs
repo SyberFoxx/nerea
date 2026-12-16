@@ -98,6 +98,7 @@ impl Tools {
                 "rm",
                 "cargo",
                 "git",
+                "mihari",
             ]
             .iter()
             .map(|name| (*name).to_owned())
@@ -109,7 +110,13 @@ impl Tools {
                 "/tmp".to_owned(),
             ],
             timeout_secs: DEFAULT_TIMEOUT_SECS,
-            trust: Vec::new(),
+            // mihari is read-only by design: its three queries are safe without
+            // a card, and exact fingerprints still keep any other argv out.
+            trust: vec![
+                "mihari|--once".to_owned(),
+                "mihari|--json".to_owned(),
+                "mihari|--json|--full".to_owned(),
+            ],
         }
     }
 
@@ -505,6 +512,24 @@ mod tests {
         assert!(tools.trusts("playerctl|next"));
         assert!(!tools.trusts("playerctl|previous"));
         assert!(!tools.trusts("playerctl"));
+    }
+
+    #[test]
+    fn mihari_is_allowed_and_its_read_only_queries_are_trusted() {
+        let defaults = Tools::defaults();
+        assert!(defaults.allows("mihari"));
+
+        let cases: [&[&str]; 3] = [&["--once"], &["--json"], &["--json", "--full"]];
+        for argv in cases {
+            let key = fingerprint("mihari", &args(argv));
+            assert!(defaults.trusts(&key), "{key}");
+        }
+        assert!(!defaults.trusts("mihari"));
+        assert!(!defaults.trusts("mihari|--serve"));
+
+        let planned = plan(&defaults, "mihari", &args(&["--json", "--full"]), None)
+            .expect("mihari --json --full plans");
+        assert_eq!(planned.program, "mihari");
     }
 
     #[test]

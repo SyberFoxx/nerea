@@ -80,6 +80,10 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
   `sudo`/`pkexec` never run; every path argument is checked (a credential file is refused, an
   output must land inside the declared roots); deleting a root or an ancestor of one is refused.
   The turn **blocks** on his click — a card he cannot see is a turn that hangs, so the chat opens.
+  `mihari` is in the default allowlist with its three read-only queries (`--once`, `--json`,
+  `--json --full`) trusted: exact fingerprints still keep any other argv out.
+- `clipboard` reads or writes the Wayland clipboard as a typed action (`read` / `write`), with no
+  approval card: the model never names a program, so reading what he already copied costs no card.
 - `docs` speaks MCP to context7 over streamable HTTP, and exposes **one** tool instead of the
   server's two: every schema is paid on every request, and the window is 8 000 tokens.
 - `processes`, `system`, `services` and `logs` read the machine's vitals: `/proc` directly,
