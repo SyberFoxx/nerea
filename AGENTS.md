@@ -85,7 +85,15 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
 - `clipboard` reads or writes the Wayland clipboard as a typed action (`read` / `write`), with no
   approval card: the model never names a program, so reading what he already copied costs no card.
 - `notify` sends a desktop notification through `notify-send` with a typed `title` / `body`, no
-  card: fixed options and arguments, so it cannot be turned into a command.
+  card: fixed options and arguments, so it cannot be turned into a command. During `[quiet]` hours
+  it returns a message instead of sending.
+- `remind` schedules a reminder (`what` plus local `at` or `in_minutes`) in
+  `~/.local/share/nerea/reminders.json`. The Tauri shell checks due reminders every 15 s and fires
+  one with `notify-send` even when the chat is closed; inside quiet hours it is rescheduled for the
+  end of the window instead of dropped. The prompt carries the current local clock so she can turn
+  «a las 6» into a real time.
+- `spotify_search` resolves the installed Spotify entry from its `.desktop` file and appends one
+  percent-encoded `spotify:search:<query>` URI; Spotify chooses the results and he chooses the song.
 - `fetch` reads one http or https URL with `reqwest`, limits the body to 1 MiB, refuses other
   schemes and non-text content, and strips HTML to readable text; the result spends the turn budget.
 - `repos` runs `mihari --json --full` (visible as `mihari` in the allowlist) and formats it
@@ -206,7 +214,8 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
 
 | path | what |
 |---|---|
-| `~/.config/nerea/config.toml` | provider, fallback, `[voice] speak` |
+| `~/.config/nerea/config.toml` | provider, fallback, `[voice] speak`, `[quiet] from/to` |
+| `~/.local/share/nerea/reminders.json` | reminders waiting to fire |
 | `~/.local/share/nerea/conversation.jsonl` | one JSON line per turn, the source of truth |
 | `~/.local/share/nerea/memory.json` | running summary + the timestamp it covers |
 | `~/.local/share/nerea/cards/<topic>.md` | one knowledge card per topic: front matter, then the facts as bullets |

@@ -45,6 +45,64 @@ pub fn run() {
                 }
             });
 
+            // Reminder scheduler: with the chat closed the app is still alive,
+            // and a due reminder becomes a desktop notification. During quiet
+            // hours it waits for the window to end instead of being lost.
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    loop {
+                        tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+                        let path = nerea_core::reminders::store_path();
+                        let now = nerea_core::reminders::now_ms();
+                        let due = match nerea_core::reminders::take_due(&path, now) {
+                            Ok(due) => due,
+                            Err(err) => {
+                                eprintln!("nerea remind: no pude leer los recordatorios: {err}");
+                                continue;
+                            }
+                        };
+                        if due.is_empty() {
+                            continue;
+                        }
+                        let quiet_until = nerea_core::Config::load()
+                            .ok()
+                            .and_then(|config| config.quiet_until_ms(now));
+                        for reminder in due {
+                            if let Some(until) = quiet_until {
+                                match nerea_core::reminders::schedule_in(
+                                    &path,
+                                    &reminder.text,
+                                    until,
+                                    now,
+                                ) {
+                                    Ok(_) => eprintln!(
+                                        "nerea remind: «{}» espera por el horario silencioso",
+                                        reminder.text
+                                    ),
+                                    Err(err) => eprintln!(
+                                        "nerea remind: no pude aplazar «{}»: {err}",
+                                        reminder.text
+                                    ),
+                                }
+                                continue;
+                            }
+                            if let Err(err) = nerea_core::notify::send(
+                                "Nerea",
+                                &format!("Recordatorio: {}", reminder.text),
+                            ) {
+                                eprintln!("nerea remind: {err}");
+                            }
+                            eprintln!("nerea remind: aviso — {}", reminder.text);
+                            let _ = handle.emit(
+                                "nerea://reminder",
+                                serde_json::json!({ "id": reminder.id, "text": reminder.text }),
+                            );
+                        }
+                    }
+                });
+            }
+
             // Development aid: say one sentence through the whole voice path.
             if let Ok(text) = std::env::var("NEREA_SAY_TEST") {
                 let handle = app.handle().clone();

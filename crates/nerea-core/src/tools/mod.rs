@@ -17,6 +17,7 @@ pub mod system;
 
 use std::path::{Path, PathBuf};
 
+use chrono::{Local, TimeZone};
 use serde_json::{Value, json};
 
 use crate::ai::{ToolCall, ToolSpec};
@@ -243,6 +244,24 @@ the answer lists them and you ask which one. With no `name` it returns the full 
             }),
         },
         ToolSpec {
+            name: "spotify_search".to_owned(),
+            description: "Open Spotify's search for a song, artist or album without choosing a \
+track: he picks from the results. Use it when he asks to play music and you cannot select the \
+exact track. The query is percent-encoded into a spotify:search: URI and opened with the \
+installed Spotify app; never claim a song started playing."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "What to search for in Spotify, like the song or artist he said"
+                    }
+                },
+                "required": ["query"]
+            }),
+        },
+        ToolSpec {
             name: "write_file".to_owned(),
             description: "Propose writing a whole file: new, or replacing an existing one. It \
 does NOT write by itself — the change waits for Lioner to approve it in the chat, and he sees \
@@ -381,6 +400,34 @@ busy. Keep the title under 120 characters and the body under 500; do not spam."
             }),
         },
         ToolSpec {
+            name: "remind".to_owned(),
+            description: "Schedule a reminder that fires with the chat closed: the app shows a \
+desktop notification at the given local time. `what` is the text to remember; `at` accepts a \
+local time like 18:00 (today, or tomorrow if that hour already passed) or a full local \
+date-time like 2026-12-16T18:00; alternatively use `in_minutes` for a relative delay. Use the \
+current local time given in the prompt to pick the date, and never claim it is set without \
+calling this tool."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "what": {
+                        "type": "string",
+                        "description": "What to remind him about, one short sentence"
+                    },
+                    "at": {
+                        "type": "string",
+                        "description": "Local time: 18:00, 2026-12-16T18:00 or 2026-12-16 18:00"
+                    },
+                    "in_minutes": {
+                        "type": "integer",
+                        "description": "Minutes from now, when a relative delay is easier"
+                    }
+                },
+                "required": ["what"]
+            }),
+        },
+        ToolSpec {
             name: "clipboard".to_owned(),
             description: "Read or write the desktop clipboard directly, without an approval \
 card. `action: \"read\"` returns the text that is currently copied; `action: \"write\"` replaces \
@@ -476,6 +523,8 @@ pub fn describe(call: &ToolCall) -> String {
             None => "mirando los repositorios".to_owned(),
         },
         "notify" => format!("avisando «{}»", cut(text("title"), 40)),
+        "remind" => format!("programando el recordatorio «{}»", cut(text("what"), 40)),
+        "spotify_search" => format!("buscando «{}» en Spotify", cut(text("query"), 40)),
         "run_command" => {
             let args = args.get("args").and_then(Value::as_array).cloned().unwrap_or_default();
             let rendered: Vec<String> =
@@ -640,11 +689,13 @@ pub fn run(call: &ToolCall) -> ToolOutcome {
         "clipboard" => clipboard(&args),
         "repos" => repos::list(args.get("repo").and_then(Value::as_str)),
         "notify" => notify(&args),
+        "remind" => crate::reminders::run_tool(&args, &crate::reminders::store_path(), Local::now()),
+        "spotify_search" => spotify_search(&args),
         "remember" => keep(&args, &cards::dir()),
         other => Err(format!(
             "no tengo una herramienta llamada «{other}». Tengo read_file, list_dir, search, find, \
 remember, processes, system, services, logs, open_app, write_file, edit_file, run_command, \
-docs, clipboard, fetch, repos y notify"
+docs, clipboard, fetch, repos, notify, remind y spotify_search"
         )),
     };
 
@@ -1014,6 +1065,7 @@ en el chat.",
 
 /// Sends a desktop notification through `notify-send` with fixed options: the
 /// title and body are data, never flags, and the model picks no program.
+/// During quiet hours the notification is held, not sent.
 fn notify(args: &Value) -> Result<String, String> {
     let title = string_arg(args, "title")?.trim();
     let body = string_arg(args, "body")?.trim();
@@ -1024,21 +1076,60 @@ fn notify(args: &Value) -> Result<String, String> {
         return Err("el cuerpo del aviso es demasiado largo (máximo 500 caracteres)".to_owned());
     }
 
-    let output = std::process::Command::new("notify-send")
-        .arg("--app-name")
-        .arg("Nerea")
-        .arg("--")
-        .arg(title)
-        .arg(body)
-        .output()
-        .map_err(|err| format!("no pude mostrar el aviso: {err}"))?;
-
-    if !output.status.success() {
-        let why = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("notify-send falló: {}", cut(why.trim(), 200)));
+    if let Ok(config) = crate::config::Config::load()
+        && let Some(until_ms) = config.quiet_until_ms(crate::reminders::now_ms())
+    {
+        let until = Local
+            .timestamp_millis_opt(until_ms)
+            .single()
+            .map(|moment| format!(" hasta las {}", moment.format("%H:%M")))
+            .unwrap_or_default();
+        return Ok(format!("No mandé el aviso: estamos en horario silencioso{until}."));
     }
 
+    crate::notify::send(title, body)?;
     Ok(format!("Aviso enviado: «{}».", cut(title, 60)))
+}
+
+/// Opens Spotify's own search for a query; Spotify itself is resolved from the
+/// installed `.desktop` entry, and the URI is percent-encoded so the query can
+/// never become another argument.
+fn spotify_search(args: &Value) -> Result<String, String> {
+    let query = string_arg(args, "query")?.trim();
+    let uri = spotify_uri(query);
+    let installed = apps::catalog();
+    match apps::resolve(&installed, "spotify") {
+        Lookup::One(app) => {
+            apps::launch_with(&app, std::slice::from_ref(&uri))?;
+            Ok(format!(
+                "Abrí la búsqueda de «{}» en Spotify ({uri}). Elegí vos el tema.",
+                cut(query, 60)
+            ))
+        }
+        Lookup::Many(found) => Err(format!(
+            "hay varias aplicaciones parecidas a Spotify: {}. Decime cuál.",
+            found.iter().take(4).map(|app| app.label()).collect::<Vec<_>>().join(", ")
+        )),
+        Lookup::None => Err("no encontré Spotify instalado en el escritorio".to_owned()),
+    }
+}
+
+/// `spotify:search:<query>` with RFC 3986 unreserved characters kept.
+pub fn spotify_uri(query: &str) -> String {
+    format!("spotify:search:{}", percent_encode(query.trim()))
+}
+
+fn percent_encode(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.as_bytes() {
+        let keep = byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~');
+        if keep {
+            out.push(*byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }
 
 /// Reads or writes the Wayland clipboard. A typed action, not a command: the
@@ -1284,9 +1375,39 @@ mod tests {
             assert!(position >= last, "«{name}» salió fuera de orden: {text}");
             last = position;
         }
-        for name in ["clipboard", "fetch", "repos", "notify"] {
+        for name in ["clipboard", "fetch", "repos", "notify", "remind", "spotify_search"] {
             assert!(text.contains(name), "falta «{name}»: {text}");
         }
+    }
+
+    #[test]
+    fn describe_names_remind_and_spotify_search() {
+        assert_eq!(
+            describe(&call("remind", serde_json::json!({ "what": "el turno", "at": "18:00" }))),
+            "programando el recordatorio «el turno»"
+        );
+        assert_eq!(
+            describe(&call("spotify_search", serde_json::json!({ "query": "Daft Punk" }))),
+            "buscando «Daft Punk» en Spotify"
+        );
+    }
+
+    #[test]
+    fn remind_reports_missing_arguments_without_touching_the_store() {
+        let no_what = run(&call("remind", serde_json::json!({ "at": "18:00" })));
+        assert!(!no_what.ok);
+        assert!(no_what.observation.contains("falta «what»"), "{}", no_what.observation);
+
+        let no_time = run(&call("remind", serde_json::json!({ "what": "el turno" })));
+        assert!(!no_time.ok);
+        assert!(no_time.observation.contains("falta «at»"), "{}", no_time.observation);
+    }
+
+    #[test]
+    fn spotify_uri_percent_encodes_the_query() {
+        assert_eq!(spotify_uri("Daft Punk"), "spotify:search:Daft%20Punk");
+        assert_eq!(spotify_uri("café & té"), "spotify:search:caf%C3%A9%20%26%20t%C3%A9");
+        assert_eq!(spotify_uri("  a-b_c.d~  "), "spotify:search:a-b_c.d~");
     }
 
     /// The tool layer is the seam: `keep` takes the directory it writes to, so

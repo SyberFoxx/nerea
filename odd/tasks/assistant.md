@@ -10,7 +10,7 @@ compiló.
 
 ### A · La capa de asistente
 
-- [ ] A1 — iniciativa: existe cuando él no le habla — un scheduler en el core y una herramienta `remind`; «recordame el turno a las 18» tiene que dispararse con el chat cerrado
+- [x] A1 — iniciativa: existe cuando él no le habla — un scheduler en el core y una herramienta `remind`; «recordame el turno a las 18» tiene que dispararse con el chat cerrado
 - [ ] A2 — wake word: llamarla por nombre — hoy es SUPER+X; falta detección sobre audio continuo (VAD + keyword spotting) y un estado de escucha que no grabe todo
 - [ ] A3 — presencia: overlay flotante en vez de una ventana que abre y cierra — no roba foco, aparece cuando hace falta
 - [ ] A4 — voz hablada: prender el TTS — el motor existe y `speak = false`; falta el reinicio fuera del cooldown de 3 minutos y cortar cuando él empieza a hablar
@@ -39,7 +39,7 @@ compiló.
 - [ ] F2 — deshacer — `apply_change` guarda backup antes de escribir, pero no hay un «deshacé eso»
 - [ ] F3 — adjuntar al chat — arrastrar un archivo o elegirlo, en vez de escribir la ruta a mano
 - [ ] F4 — arranque automático y bandeja — que esté sin que él la abra, y que cerrar la ventana no mate el proceso
-- [ ] F5 — no molestar — horarios y ventanas silenciosas. Sin esto, A1 se vuelve un problema en una semana
+- [x] F5 — no molestar — horarios y ventanas silenciosas. Sin esto, A1 se vuelve un problema en una semana
 - [ ] F6 — ver el gasto — tokens y costo por turno. Hoy no hay ni una línea
 
 ### G · Robustez
@@ -51,7 +51,7 @@ compiló.
 ### U · Utilidad concreta
 
 - [ ] U1 — Spotify por tema — Web API: Client Credentials para buscar y OAuth `user-modify-playback-state` para sonar; requiere que él registre la app en developer.spotify.com
-- [ ] U2 — Spotify barato — `spotify:search:<query>`: no elige el tema, deja la búsqueda servida y elige él; una hora de trabajo
+- [x] U2 — Spotify barato — `spotify:search:<query>`: no elige el tema, deja la búsqueda servida y elige él; una hora de trabajo
 - [ ] U3 — agenda y correo — hoy no hay nada; CalDAV + IMAP locales, lectura primero y escritura después
 - [ ] U4 — WhatsApp — el puente no oficial viola los términos y el riesgo es que le bloqueen el número; la alternativa segura es `xdg-open https://wa.me/<numero>`. Decisión suya, no técnica
 

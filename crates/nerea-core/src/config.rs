@@ -3,6 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use chrono::{Local, NaiveDateTime, NaiveTime, TimeZone};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -21,6 +22,17 @@ pub struct Config {
     /// Voice preferences; absent until the user answers the question.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<Voice>,
+    /// Quiet hours: notifications are held inside this window. Absent = off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiet: Option<Quiet>,
+}
+
+/// A local time window like `23:00` → `08:00`. Crossing midnight is fine.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quiet {
+    pub from: String,
+    pub to: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -49,6 +61,7 @@ impl Default for Config {
             model: None,
             fallback: Some(Fallback { provider: "deepseek".to_owned(), model: None }),
             voice: None,
+            quiet: None,
         }
     }
 }
@@ -98,6 +111,42 @@ impl Config {
 
     pub fn voice_answer(&self) -> Option<bool> {
         self.voice.as_ref().and_then(|voice| voice.speak)
+    }
+
+    /// When the current quiet window ends, if `now` is inside one. A window that
+    /// crosses midnight is split across dates on purpose: 23:30 waits for 08:00
+    /// tomorrow, and 02:00 waits for 08:00 today.
+    pub fn quiet_until(&self, now: NaiveDateTime) -> Option<NaiveDateTime> {
+        let quiet = self.quiet.as_ref()?;
+        let from = NaiveTime::parse_from_str(quiet.from.trim(), "%H:%M").ok()?;
+        let to = NaiveTime::parse_from_str(quiet.to.trim(), "%H:%M").ok()?;
+        if from == to {
+            return None;
+        }
+
+        let time = now.time();
+        let inside = if from < to {
+            time >= from && time < to
+        } else {
+            time >= from || time < to
+        };
+        if !inside {
+            return None;
+        }
+
+        let end_day = if from < to || time < to {
+            now.date()
+        } else {
+            now.date().succ_opt()?
+        };
+        Some(NaiveDateTime::new(end_day, to))
+    }
+
+    /// The same check from an epoch timestamp, in local time.
+    pub fn quiet_until_ms(&self, now_ms: i64) -> Option<i64> {
+        let now = Local.timestamp_millis_opt(now_ms).single()?.naive_local();
+        let until = self.quiet_until(now)?;
+        Local.from_local_datetime(&until).earliest().map(|moment| moment.timestamp_millis())
     }
 
     /// `$XDG_CONFIG_HOME/nerea/config.toml`, typically `~/.config/nerea/config.toml`.
@@ -194,6 +243,7 @@ mod tests {
             model: Some("deepseek-v4-pro".to_owned()),
             fallback: None,
             voice: Some(Voice { speak: Some(false), idle_minutes: None }),
+            quiet: None,
         };
         let text = config.to_toml().expect("encode");
         let parsed: Config = toml::from_str(&text).expect("decode");
@@ -238,5 +288,39 @@ mod tests {
     fn missing_file_falls_back_to_defaults() {
         let config = Config::load_from(Path::new("/nonexistent/nerea/config.toml")).expect("load");
         assert_eq!(config, Config::default());
+    }
+
+    fn at(text: &str) -> NaiveDateTime {
+        NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").expect("fixture time")
+    }
+
+    #[test]
+    fn quiet_hours_cross_midnight_and_same_day() {
+        let mut config = Config::default();
+        assert_eq!(config.quiet_until(at("2026-12-16 23:30")), None, "off by default");
+
+        config.quiet = Some(Quiet { from: "23:00".into(), to: "08:00".into() });
+        assert_eq!(config.quiet_until(at("2026-12-16 23:30")), Some(at("2026-12-17 08:00")));
+        assert_eq!(config.quiet_until(at("2026-12-17 02:00")), Some(at("2026-12-17 08:00")));
+        assert_eq!(config.quiet_until(at("2026-12-17 12:00")), None);
+
+        config.quiet = Some(Quiet { from: "13:00".into(), to: "15:00".into() });
+        assert_eq!(config.quiet_until(at("2026-12-17 14:10")), Some(at("2026-12-17 15:00")));
+        assert_eq!(config.quiet_until(at("2026-12-17 16:00")), None);
+    }
+
+    #[test]
+    fn quiet_hours_parse_from_toml_and_ignore_garbage() {
+        let config: Config = toml::from_str(
+            "provider = \"deepseek\"\n[quiet]\nfrom = \"23:00\"\nto = \"08:00\"\n",
+        )
+        .expect("quiet config");
+        assert_eq!(config.quiet.as_ref().map(|quiet| quiet.from.as_str()), Some("23:00"));
+
+        let broken = Config {
+            quiet: Some(Quiet { from: "25:99".into(), to: "08:00".into() }),
+            ..Config::default()
+        };
+        assert_eq!(broken.quiet_until(at("2026-12-17 02:00")), None);
     }
 }

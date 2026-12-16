@@ -71,8 +71,11 @@ pub async fn fetch(url: &str) -> Result<String, String> {
         || essence.is_empty()
         || essence.starts_with("text/")
         || essence.contains("json")
-        || essence.contains("xml")
-        || essence.contains("javascript");
+        || essence.contains("javascript")
+        || (essence.contains("xml")
+            && !essence.starts_with("image/")
+            && !essence.starts_with("audio/")
+            && !essence.starts_with("video/"));
     if !is_text {
         return Err(format!("{trimmed} devolvió «{essence}», que no es texto"));
     }
@@ -116,10 +119,9 @@ pub fn html_to_text(html: &str) -> String {
                 break;
             }
 
-            let Some(end_rel) = html[i..].find('>') else {
+            let Some(end) = find_tag_end(html, i) else {
                 break;
             };
-            let end = i + end_rel;
             let inner = html[i + 1..end].trim();
 
             let closing = inner.starts_with('/');
@@ -189,6 +191,32 @@ pub fn html_to_text(html: &str) -> String {
     tidy_text(&out)
 }
 
+/// The closing `>` of a tag, ignoring `>` inside quoted attribute values.
+fn find_tag_end(html: &str, start: usize) -> Option<usize> {
+    let bytes = html.as_bytes();
+    let mut quote: Option<u8> = None;
+    let mut i = start + 1;
+    while i < bytes.len() {
+        let byte = bytes[i];
+        match quote {
+            Some(open) => {
+                if byte == open {
+                    quote = None;
+                }
+            }
+            None => {
+                if byte == b'\'' || byte == b'"' {
+                    quote = Some(byte);
+                } else if byte == b'>' {
+                    return Some(i);
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
 fn find_ignore_case(haystack: &str, needle: &str) -> Option<usize> {
     let haystack = haystack.as_bytes();
     let needle = needle.as_bytes();
@@ -216,6 +244,24 @@ fn decode_entity(name: &str) -> Option<char> {
         "ldquo" => Some('“'),
         "rdquo" => Some('”'),
         "copy" => Some('©'),
+        "eacute" => Some('é'),
+        "aacute" => Some('á'),
+        "iacute" => Some('í'),
+        "oacute" => Some('ó'),
+        "uacute" => Some('ú'),
+        "ntilde" => Some('ñ'),
+        "uuml" => Some('ü'),
+        "Eacute" => Some('É'),
+        "Aacute" => Some('Á'),
+        "Iacute" => Some('Í'),
+        "Oacute" => Some('Ó'),
+        "Uacute" => Some('Ú'),
+        "Ntilde" => Some('Ñ'),
+        "Uuml" => Some('Ü'),
+        "iexcl" => Some('¡'),
+        "iquest" => Some('¿'),
+        "euro" => Some('€'),
+        "deg" => Some('°'),
         _ => None,
     };
     if named.is_some() {
@@ -280,10 +326,20 @@ mod tests {
         let text = html_to_text(html);
 
         assert!(text.contains("antes"), "{text}");
-        assert!(text.contains("despu"), "{text}");
+        assert!(text.contains("después"), "{text}");
         assert!(!text.contains("comentario"), "{text}");
         assert!(text.contains("'ok'"), "{text}");
         assert!(text.contains("<fin>"), "{text}");
+    }
+
+    #[test]
+    fn a_greater_than_inside_an_attribute_does_not_end_the_tag() {
+        let html = r#"<a title="a>b">link</a><p>después</p>"#;
+        let text = html_to_text(html);
+
+        assert!(text.contains("link"), "{text}");
+        assert!(text.contains("después"), "{text}");
+        assert!(!text.contains("b\">"), "{text}");
     }
 
     #[tokio::test]
@@ -338,5 +394,24 @@ mod tests {
 
         let err = fetch(&format!("http://{addr}/foto.png")).await.expect_err("must refuse");
         assert!(err.contains("no es texto") || err.contains("binario"), "{err}");
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind svg");
+        let addr = listener.local_addr().expect("addr svg");
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.expect("accept svg");
+            let mut buffer = [0u8; 2048];
+            let _ = socket.read(&mut buffer).await;
+            let body = b"<svg><script>alert(1)</script></svg>";
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/svg+xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = socket.write_all(response.as_bytes()).await;
+            let _ = socket.write_all(body).await;
+            let _ = socket.shutdown().await;
+        });
+
+        let err = fetch(&format!("http://{addr}/x.svg")).await.expect_err("svg must refuse");
+        assert!(err.contains("no es texto"), "{err}");
     }
 }

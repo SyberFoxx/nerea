@@ -281,12 +281,14 @@ impl AppState {
         session.cards_for_turn = cards::block(&selected);
 
         let summary = session.memory.text.clone();
+        let clock = nerea_core::reminders::clock_line_now();
         let request = session
             .conversation
             .request_with_context(PromptContext {
                 memory: Some(&summary),
                 cards: session.cards_for_turn.as_deref(),
                 recall: rendered.as_deref(),
+                time: Some(&clock),
             })
             .with_tools(nerea_core::tools::specs());
 
@@ -296,12 +298,14 @@ impl AppState {
     /// The prompt after a tool exchange has been folded into the live thread.
     pub async fn tool_request(&self) -> ChatRequest {
         let session = self.session.lock().await;
+        let clock = nerea_core::reminders::clock_line_now();
         session
             .conversation
             .request_with_context(PromptContext {
                 memory: Some(&session.memory.text),
                 cards: session.cards_for_turn.as_deref(),
                 recall: None,
+                time: Some(&clock),
             })
             .with_tools(nerea_core::tools::specs())
     }

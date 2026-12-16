@@ -87,20 +87,14 @@ fn summary_line(repo: &Repo) -> String {
         parts.push(format!("tag {}{ahead}", repo.tag));
     }
     parts.push(dirty_text(repo));
-    parts.push(match &repo.last {
-        Some(last) => format!(
-            "último: {} · {}",
-            date(&last.when),
-            cut(&one_line(&last.subject), SUBJECT_CHARS)
-        ),
-        None => "sin commits".to_owned(),
-    });
+    parts.push(last_text(repo));
     format!("- {} | {}", repo.name, parts.join(" | "))
 }
 
 fn detail(repo: &Repo) -> String {
     let mut out = format!("{}\n", repo.name);
-    out.push_str(&format!("- ruta: {}\n", repo.path));
+    let path = if repo.path.is_empty() { "(remota, sin checkout local)" } else { repo.path.as_str() };
+    out.push_str(&format!("- ruta: {path}\n"));
     if !repo.group.trim().is_empty() {
         out.push_str(&format!("- grupo: {}\n", repo.group));
     }
@@ -119,15 +113,14 @@ fn detail(repo: &Repo) -> String {
         out.push_str(&format!("- error de mihari: {}\n", cut(repo.err.trim(), 200)));
     }
 
-    if let Some(last) = &repo.last {
-        out.push_str(&format!(
-            "- último commit: {} · {} · {}\n",
-            short_hash(&last.hash),
-            date(&last.when),
-            cut(&one_line(&last.subject), SUBJECT_CHARS)
-        ));
-    } else if repo.no_commits {
+    let last_parts = match &repo.last {
+        Some(last) if !repo.no_commits => commit_parts(last),
+        _ => Vec::new(),
+    };
+    if last_parts.is_empty() {
         out.push_str("- último commit: ninguno\n");
+    } else {
+        out.push_str(&format!("- último commit: {}\n", last_parts.join(" · ")));
     }
 
     if let Some(recent) = &repo.recent
@@ -135,12 +128,11 @@ fn detail(repo: &Repo) -> String {
     {
         out.push_str("- recientes:\n");
         for commit in recent.iter().take(5) {
-            out.push_str(&format!(
-                "  - {} · {} · {}\n",
-                short_hash(&commit.hash),
-                date(&commit.when),
-                cut(&one_line(&commit.subject), SUBJECT_CHARS)
-            ));
+            let parts = commit_parts(commit);
+            if parts.is_empty() {
+                continue;
+            }
+            out.push_str(&format!("  - {}\n", parts.join(" · ")));
         }
     }
 
@@ -154,10 +146,10 @@ fn detail(repo: &Repo) -> String {
                 Some(value) if !value.is_empty() => format!(" -> {value}"),
                 _ => String::new(),
             };
+            let when = date(&branch.when).map(|date| format!(" · {date}")).unwrap_or_default();
             out.push_str(&format!(
-                "  - {}{current}{upstream} · {} · {}\n",
+                "  - {}{current}{upstream}{when} · {}\n",
                 branch.name,
-                date(&branch.when),
                 cut(&one_line(&branch.subject), SUBJECT_CHARS)
             ));
         }
@@ -185,7 +177,41 @@ fn names(repos: &[Repo]) -> String {
 }
 
 fn branch_label(repo: &Repo) -> String {
-    if repo.detached { "HEAD separado".to_owned() } else { repo.branch.clone() }
+    if repo.detached {
+        "HEAD separado".to_owned()
+    } else if !repo.branch.is_empty() {
+        repo.branch.clone()
+    } else if repo.path.is_empty() {
+        "remoto".to_owned()
+    } else {
+        "sin rama".to_owned()
+    }
+}
+
+fn commit_parts(commit: &Commit) -> Vec<String> {
+    let mut parts = Vec::new();
+    if let Some(hash) = short_hash(&commit.hash) {
+        parts.push(hash);
+    }
+    if let Some(date) = date(&commit.when) {
+        parts.push(date);
+    }
+    let subject = cut(&one_line(&commit.subject), SUBJECT_CHARS);
+    if !subject.is_empty() {
+        parts.push(subject);
+    }
+    parts
+}
+
+fn last_text(repo: &Repo) -> String {
+    if repo.no_commits {
+        return "sin commits".to_owned();
+    }
+    let Some(last) = &repo.last else {
+        return "sin commits".to_owned();
+    };
+    let parts = commit_parts(last);
+    if parts.is_empty() { "sin commits".to_owned() } else { format!("último: {}", parts.join(" · ")) }
 }
 
 fn sync_text(repo: &Repo) -> String {
@@ -221,16 +247,16 @@ fn dirty_text(repo: &Repo) -> String {
     }
 }
 
-fn date(when: &str) -> String {
-    if when.is_empty() {
-        return "sin fecha".to_owned();
+fn date(when: &str) -> Option<String> {
+    if when.is_empty() || when.starts_with("0001-") {
+        return None;
     }
-    when.chars().take(10).collect()
+    Some(when.chars().take(10).collect())
 }
 
-fn short_hash(hash: &str) -> String {
+fn short_hash(hash: &str) -> Option<String> {
     let short: String = hash.chars().take(7).collect();
-    if short.is_empty() { "???????".to_owned() } else { short }
+    (!short.is_empty()).then_some(short)
 }
 
 fn one_line(text: &str) -> String {
@@ -413,6 +439,27 @@ mod tests {
         let err = summarize(SAMPLE, Some("no-existe")).expect_err("unknown");
         assert!(err.contains("no encontré"), "{err}");
         assert!(err.contains("nerea, nerea_bot"), "{err}");
+    }
+
+    #[test]
+    fn no_commits_and_remote_entries_do_not_print_garbage_dates() {
+        let sample = r#"[
+          {"Name":"vacio","Path":"/p/vacio","Branch":"main","NoCommits":true,
+           "Last":{"Hash":"","Subject":"","When":"0001-01-01T00:00:00Z"},"Err":""},
+          {"Name":"remoto","Path":"","Branch":"","FullName":"u/remoto",
+           "Last":{"Hash":"","Subject":"mi repo","When":"2026-12-01T16:41:24Z"},"Err":""}
+        ]"#;
+        let text = summarize(sample, None).expect("summary");
+        assert!(text.contains("sin commits"), "{text}");
+        assert!(!text.contains("0001-01-01"), "{text}");
+        assert!(!text.contains("???????"), "{text}");
+
+        let vacio = summarize(sample, Some("vacio")).expect("detail");
+        assert!(vacio.contains("último commit: ninguno"), "{vacio}");
+        let remoto = summarize(sample, Some("remoto")).expect("remote detail");
+        assert!(remoto.contains("(remota, sin checkout local)"), "{remoto}");
+        assert!(remoto.contains("rama: remoto"), "{remoto}");
+        assert!(remoto.contains("mi repo"), "{remoto}");
     }
 
     /// The real mihari, on this machine: proves the struct still matches its JSON.

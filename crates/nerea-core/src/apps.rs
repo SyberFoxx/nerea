@@ -118,22 +118,34 @@ pub fn resolve(apps: &[App], query: &str) -> Lookup {
     }
 }
 
-/// Spawns one entry and reaps it in the background, so the child does not stay
-/// as a zombie if it exits on its own.
-pub fn launch(app: &App) -> Result<(), String> {
+/// The full argv for an entry, with optional extra arguments appended after the
+/// `.desktop` ones (for example a `spotify:search:` URI).
+pub fn argv(app: &App, extra: &[String]) -> Result<Vec<String>, String> {
     if app.exec.is_empty() {
         return Err(format!("«{}» no tiene un programa que ejecutar", app.name));
     }
+    let mut argv = app.exec.clone();
+    argv.extend(extra.iter().cloned());
+    Ok(argv)
+}
 
-    let mut command = Command::new(&app.exec[0]);
+/// Spawns one entry and reaps it in the background, so the child does not stay
+/// as a zombie if it exits on its own.
+pub fn launch(app: &App) -> Result<(), String> {
+    launch_with(app, &[])
+}
+
+pub fn launch_with(app: &App, extra: &[String]) -> Result<(), String> {
+    let argv = argv(app, extra)?;
+    let mut command = Command::new(&argv[0]);
     command
-        .args(&app.exec[1..])
+        .args(&argv[1..])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
 
     let child = command.spawn().map_err(|err| {
-        format!("no pude lanzar «{}» ({}): {err}", app.name, app.exec[0])
+        format!("no pude lanzar «{}» ({}): {err}", app.name, argv[0])
     })?;
 
     std::thread::spawn(move || {

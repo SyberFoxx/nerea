@@ -22,6 +22,8 @@ pub struct PromptContext<'a> {
     pub memory: Option<&'a str>,
     pub recall: Option<&'a str>,
     pub cards: Option<&'a str>,
+    /// The current local clock, so she can turn «a las 6» into a real date.
+    pub time: Option<&'a str>,
 }
 
 /// Turn history with a bounded prompt window.
@@ -135,6 +137,11 @@ textualmente, usalos si vienen al caso, y si algo parece viejo decilo):\n",
 tuyos: no los repitas textualmente, usalos solo si ayudan.\n",
             );
             extra.push_str(recall);
+        }
+
+        if let Some(time) = context.time.map(str::trim).filter(|text| !text.is_empty()) {
+            extra.push_str("\n\nHora actual: ");
+            extra.push_str(time);
         }
 
         if !extra.is_empty()
@@ -300,13 +307,15 @@ mod tests {
             memory: Some("el resumen"),
             cards: Some("### El faro (lore_novela)\n- Nerea vive ahí"),
             recall: Some("un fragmento viejo"),
+            time: Some("Hoy es miércoles 16 de diciembre de 2026 y son las 14:05 (hora local)."),
         });
         let system = &full.messages[0].content;
 
         let memory_at = system.find("el resumen").expect("memory");
         let cards_at = system.find("lore_novela").expect("cards");
         let recall_at = system.find("un fragmento viejo").expect("recall");
-        assert!(memory_at < cards_at && cards_at < recall_at, "{system}");
+        let time_at = system.find("Hora actual").expect("time");
+        assert!(memory_at < cards_at && cards_at < recall_at && recall_at < time_at, "{system}");
     }
 
     #[test]
