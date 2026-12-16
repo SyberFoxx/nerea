@@ -724,6 +724,24 @@ async fn docs_tool(
     nerea_core::tools::charge(nerea_core::tools::ToolOutcome { summary, observation, ok }, budget)
 }
 
+/// `fetch` reads one URL over HTTP, so it lives here with the async tools.
+async fn fetch_tool(
+    call: &nerea_core::ToolCall,
+    budget: &mut nerea_core::tools::Budget,
+) -> nerea_core::tools::ToolOutcome {
+    let args: serde_json::Value = serde_json::from_str(&call.arguments).unwrap_or_default();
+    let summary = nerea_core::tools::describe(call);
+    let url = args.get("url").and_then(|value| value.as_str()).unwrap_or_default();
+
+    let (ok, observation) = match nerea_core::web::fetch(url).await {
+        Ok(text) => (true, text),
+        Err(err) => (false, format!("No pude: {err}")),
+    };
+
+    nerea_core::tools::audit::append("fetch", &args, &summary, ok, observation.len());
+    nerea_core::tools::charge(nerea_core::tools::ToolOutcome { summary, observation, ok }, budget)
+}
+
 /// What she proposed and nobody approved yet. Read-only.
 #[tauri::command]
 pub async fn pending_changes() -> Result<Vec<PendingChange>, String> {
@@ -1030,6 +1048,7 @@ pub async fn send_message(
             let outcome = match call.name.as_str() {
                 "run_command" => run_command_tool(&app, state.inner(), &call, &mut budget).await,
                 "docs" => docs_tool(&call, &mut budget).await,
+                "fetch" => fetch_tool(&call, &mut budget).await,
                 _ => nerea_core::tools::run_charged(&call, &mut budget),
             };
             if !outcome.ok {

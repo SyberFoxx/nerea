@@ -19,7 +19,7 @@ compiló.
 ### M · Mihari: los dos se miran
 
 - [x] M1 — `mihari` en la allowlist de Nerea — hoy no está; `mihari --once`, `mihari --json` y `mihari --json --full` como fingerprints confiados, así responde «¿cómo está el repo X?» sin gastar cuatro `git`
-- [ ] M2 — herramienta `repos` en vez de `run_command` — lee `mihari --json --full`, lo formatea compacto y le ahorra al modelo parsear decenas de KB de JSON dentro del contexto
+- [x] M2 — herramienta `repos` en vez de `run_command` — lee `mihari --json --full`, lo formatea compacto y le ahorra al modelo parsear decenas de KB de JSON dentro del contexto
 - [ ] M3 — formato de tareas compartido — este archivo es el contrato: mihari lee `odd/tasks/*.md` y sus casillas; lo que Nerea escriba fuera de ese formato, mihari no lo ve
 - [ ] M4 — Nerea propone tareas — «anotá que falta X» crea una casilla en `odd/tasks/` con la tarjeta de aprobación; el camino de escritura ya existe
 - [ ] M5 — Mihari pregunta a Nerea — una tecla en mihari que consulte a Nerea por el repositorio seleccionado, en vez de escribirle el nombre a mano en el chat
@@ -27,10 +27,10 @@ compiló.
 ### E · Capacidades que hoy no existen
 
 - [ ] E1 — `look`: visión real — mandar una captura al modelo. Hoy solo hay OCR de texto (`grim` + `tesseract`): no puede ver un error, un gráfico ni un juego. Es la diferencia entre «leé lo que dice la pantalla» y «mirá qué está mal»
-- [ ] E2 — `fetch`: leer una URL como texto — hoy no existe. `docs` es solo context7 (documentación de librerías) y `xdg-open` abre pero no lee. `reqwest` ya está en el árbol
+- [x] E2 — `fetch`: leer una URL como texto — hoy no existe. `docs` es solo context7 (documentación de librerías) y `xdg-open` abre pero no lee. `reqwest` ya está en el árbol
 - [ ] E3 — `web`: búsqueda web general — hoy no hay ninguna. Sin esto no puede responder «qué pasó con X» ni «cuánto sale Y» con datos frescos
 - [x] E4 — `clipboard`: leer y escribir el portapapeles como herramienta tipada — hoy es `run_command` con `wl-paste`, o sea una tarjeta de aprobación para pegar algo que él ya copió
-- [ ] E5 — `notify`: avisar sin abrir el chat — el hermano chico de A1: A1 decide *cuándo*, esto resuelve *cómo*
+- [x] E5 — `notify`: avisar sin abrir el chat — el hermano chico de A1: A1 decide *cuándo*, esto resuelve *cómo*
 - [ ] E6 — `window`: enfocar, mover y cambiar de escritorio con argumentos tipados — de paso reemplaza y sella D2, que hoy es la única salida
 
 ### F · Convivencia: lo que hace que se pueda vivir con ella

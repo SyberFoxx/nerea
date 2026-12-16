@@ -21,6 +21,7 @@ pub mod recall;
 pub mod secrets;
 pub mod tools;
 pub mod transcript;
+pub mod web;
 
 pub use ai::fallback::FallbackProvider;
 pub use ai::openai_compat::OpenAiCompatProvider;

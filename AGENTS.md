@@ -84,6 +84,13 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
   `--json --full`) trusted: exact fingerprints still keep any other argv out.
 - `clipboard` reads or writes the Wayland clipboard as a typed action (`read` / `write`), with no
   approval card: the model never names a program, so reading what he already copied costs no card.
+- `notify` sends a desktop notification through `notify-send` with a typed `title` / `body`, no
+  card: fixed options and arguments, so it cannot be turned into a command.
+- `fetch` reads one http or https URL with `reqwest`, limits the body to 1 MiB, refuses other
+  schemes and non-text content, and strips HTML to readable text; the result spends the turn budget.
+- `repos` runs `mihari --json --full` (visible as `mihari` in the allowlist) and formats it
+  compact: one line per repository, or one repository's branches, stashes and recent commits when
+  asked by name.
 - `docs` speaks MCP to context7 over streamable HTTP, and exposes **one** tool instead of the
   server's two: every schema is paid on every request, and the window is 8 000 tokens.
 - `processes`, `system`, `services` and `logs` read the machine's vitals: `/proc` directly,
@@ -269,7 +276,7 @@ a row that still says `proposed` was never started, and that is the whole point 
 | line numbers in `read_file` | proposed | `odd/tasks/system-access-tiers.md`, L2.4 |
 | audit visible in the history window | proposed | `odd/tasks/system-access-tiers.md`, L2.5 |
 | tier B — commands behind a confirmation | undesigned | `odd/tasks/system-access-tiers.md`, L3 |
-| tier C — write, clipboard, notifications, media | undesigned | `odd/tasks/system-access-tiers.md`, L4 |
+| tier C — write, clipboard, notifications, media | **in progress** — clipboard and notify shipped | `odd/tasks/system-access-tiers.md`, L4 |
 
 Two rules for this table. An item marked *shipped* is not reopened for a rewrite: it is improved in
 place. And tier B stays undesigned until the user shapes the permission — building the command

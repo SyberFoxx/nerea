@@ -30,7 +30,7 @@ the order of execution; that file is the what.
 | T11 | push-to-talk: record, transcribe, answer in text | she had no way to be spoken to; the ear is local and free | L | **shipped 0.10.0** |
 | T12 | system sensors: `processes`, `system`, `services`, `logs` | she could read files but not see what runs, what eats memory or what broke | M | **shipped 0.10.0** |
 | T9 | tier B: permission model + `run_command` | the load-bearing piece of PC control; waits on the user's decisions | L | undesigned |
-| T10 | tier C: write, clipboard, notifications, media | only after B exists and is trusted | L | undesigned |
+| T10 | tier C: write, clipboard, notifications, media | only after B exists and is trusted | L | **in progress** — clipboard + notify shipped |
 
 ## Acceptance, per task
 

@@ -12,6 +12,7 @@
 pub mod audit;
 pub mod extract;
 pub mod guard;
+pub mod repos;
 pub mod system;
 
 use std::path::{Path, PathBuf};
@@ -175,6 +176,24 @@ path like \"/tokio-rs/tokio\"; `question` is what you need to know, in one sente
             }),
         },
         ToolSpec {
+            name: "fetch".to_owned(),
+            description: "Read an http or https URL and return its text. HTML is stripped of \
+tags, scripts and styles; JSON and plain text come as they are. Use it for a page, article or \
+API response; for library documentation prefer `docs`. It refuses other schemes, non-text \
+content and pages past 1 MiB."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "http or https URL to read"
+                    }
+                },
+                "required": ["url"]
+            }),
+        },
+        ToolSpec {
             name: "run_command".to_owned(),
             description: "Run a program on his machine, after he approves it. There is no \
 shell: `program` is a name from his allowlist and `args` is that program's own argv, so `;`, \
@@ -321,6 +340,47 @@ broken, it does not restart anything."
             }),
         },
         ToolSpec {
+            name: "repos".to_owned(),
+            description: "Inspect every git repository on this machine through mihari, \
+read-only. Without `repo` it prints one compact line per repository: branch, sync with \
+upstream, tag, uncommitted changes and last commit. With `repo` (exact name or part of it) it \
+returns that repository's details: path, upstream, file breakdown, recent commits, branches \
+and stashes. Use it instead of run_command mihari or several git calls; it may take a few \
+seconds."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "repo": {
+                        "type": "string",
+                        "description": "Repository name or part of it for details. Omit for the compact list"
+                    }
+                },
+                "required": []
+            }),
+        },
+        ToolSpec {
+            name: "notify".to_owned(),
+            description: "Send a desktop notification to Lioner without opening the chat. Use \
+it when he asks to be warned or reminded, or when something needs his attention while he is \
+busy. Keep the title under 120 characters and the body under 500; do not spam."
+                .to_owned(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Short notification title"
+                    },
+                    "body": {
+                        "type": "string",
+                        "description": "The message, one or two lines"
+                    }
+                },
+                "required": ["title", "body"]
+            }),
+        },
+        ToolSpec {
             name: "clipboard".to_owned(),
             description: "Read or write the desktop clipboard directly, without an approval \
 card. `action: \"read\"` returns the text that is currently copied; `action: \"write\"` replaces \
@@ -409,6 +469,13 @@ pub fn describe(call: &ToolCall) -> String {
         "find" => format!("buscando el archivo «{}»", cut(text("pattern"), 40)),
         "remember" => format!("anotando en «{}»", cut(text("topic"), 30)),
         "docs" => format!("buscando documentación de «{}»", cut(text("library"), 30)),
+        "fetch" => format!("leyendo {}", cut(text("url"), 60)),
+        "repos" => match args.get("repo").and_then(Value::as_str).filter(|value| !value.trim().is_empty())
+        {
+            Some(repo) => format!("mirando el repositorio «{}»", cut(repo, 30)),
+            None => "mirando los repositorios".to_owned(),
+        },
+        "notify" => format!("avisando «{}»", cut(text("title"), 40)),
         "run_command" => {
             let args = args.get("args").and_then(Value::as_array).cloned().unwrap_or_default();
             let rendered: Vec<String> =
@@ -571,11 +638,13 @@ pub fn run(call: &ToolCall) -> ToolOutcome {
             args.get("priority").and_then(Value::as_str).unwrap_or("err"),
         ),
         "clipboard" => clipboard(&args),
+        "repos" => repos::list(args.get("repo").and_then(Value::as_str)),
+        "notify" => notify(&args),
         "remember" => keep(&args, &cards::dir()),
         other => Err(format!(
             "no tengo una herramienta llamada «{other}». Tengo read_file, list_dir, search, find, \
-docs, run_command, open_app, write_file, edit_file, processes, system, services, logs, \
-clipboard y remember"
+remember, processes, system, services, logs, open_app, write_file, edit_file, run_command, \
+docs, clipboard, fetch, repos y notify"
         )),
     };
 
@@ -943,6 +1012,35 @@ en el chat.",
     ))
 }
 
+/// Sends a desktop notification through `notify-send` with fixed options: the
+/// title and body are data, never flags, and the model picks no program.
+fn notify(args: &Value) -> Result<String, String> {
+    let title = string_arg(args, "title")?.trim();
+    let body = string_arg(args, "body")?.trim();
+    if title.chars().count() > 120 {
+        return Err("el título del aviso es demasiado largo (máximo 120 caracteres)".to_owned());
+    }
+    if body.chars().count() > 500 {
+        return Err("el cuerpo del aviso es demasiado largo (máximo 500 caracteres)".to_owned());
+    }
+
+    let output = std::process::Command::new("notify-send")
+        .arg("--app-name")
+        .arg("Nerea")
+        .arg("--")
+        .arg(title)
+        .arg(body)
+        .output()
+        .map_err(|err| format!("no pude mostrar el aviso: {err}"))?;
+
+    if !output.status.success() {
+        let why = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("notify-send falló: {}", cut(why.trim(), 200)));
+    }
+
+    Ok(format!("Aviso enviado: «{}».", cut(title, 60)))
+}
+
 /// Reads or writes the Wayland clipboard. A typed action, not a command: the
 /// model never picks a program, so reading what he already copied costs no card.
 fn clipboard(args: &Value) -> Result<String, String> {
@@ -1157,6 +1255,37 @@ mod tests {
         assert!(!outcome.ok);
         for name in ["read_file", "list_dir", "search", "find", "remember"] {
             assert!(outcome.observation.contains(name), "{}", outcome.observation);
+        }
+    }
+
+    #[test]
+    fn the_unknown_tool_message_keeps_the_baseline_order() {
+        let outcome = run(&call("rm_rf", serde_json::json!({})));
+        let text = outcome.observation;
+        let baseline = [
+            "read_file",
+            "list_dir",
+            "search",
+            "find",
+            "remember",
+            "processes",
+            "system",
+            "services",
+            "logs",
+            "open_app",
+            "write_file",
+            "edit_file",
+            "run_command",
+            "docs",
+        ];
+        let mut last = 0usize;
+        for name in baseline {
+            let position = text.find(name).unwrap_or_default();
+            assert!(position >= last, "«{name}» salió fuera de orden: {text}");
+            last = position;
+        }
+        for name in ["clipboard", "fetch", "repos", "notify"] {
+            assert!(text.contains(name), "falta «{name}»: {text}");
         }
     }
 
@@ -1471,5 +1600,45 @@ mod tests {
             serde_json::json!({ "action": "write", "text": "hola" }),
         ));
         assert_eq!(write, "copiando al portapapeles");
+    }
+
+    #[test]
+    fn notify_needs_title_and_body_and_caps_them() {
+        let no_body = run(&call("notify", serde_json::json!({ "title": "Turno" })));
+        assert!(!no_body.ok);
+        assert!(no_body.observation.contains("falta «body»"), "{}", no_body.observation);
+
+        let long_title = "x".repeat(121);
+        let too_long = run(&call(
+            "notify",
+            serde_json::json!({ "title": long_title, "body": "ya es hora" }),
+        ));
+        assert!(!too_long.ok);
+        assert!(too_long.observation.contains("120"), "{}", too_long.observation);
+
+        let long_body = "x".repeat(501);
+        let body_too_long = run(&call(
+            "notify",
+            serde_json::json!({ "title": "Turno", "body": long_body }),
+        ));
+        assert!(!body_too_long.ok);
+        assert!(body_too_long.observation.contains("500"), "{}", body_too_long.observation);
+    }
+
+    #[test]
+    fn describe_names_fetch_repos_and_notify() {
+        assert_eq!(
+            describe(&call("fetch", serde_json::json!({ "url": "https://example.com/hola" }))),
+            "leyendo https://example.com/hola"
+        );
+        assert_eq!(describe(&call("repos", serde_json::json!({}))), "mirando los repositorios");
+        assert_eq!(
+            describe(&call("repos", serde_json::json!({ "repo": "nerea" }))),
+            "mirando el repositorio «nerea»"
+        );
+        assert_eq!(
+            describe(&call("notify", serde_json::json!({ "title": "Turno", "body": "18:00" }))),
+            "avisando «Turno»"
+        );
     }
 }
