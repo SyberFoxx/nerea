@@ -202,14 +202,169 @@ function setWorking(text) {
   scrollToEnd();
 }
 
+/// Minimal, safe Markdown for her replies: bold, italic, inline code, code
+/// blocks, lists, quotes and headings. Built with DOM nodes, never innerHTML,
+/// so any HTML she writes stays literal text.
+function renderInline(parent, text) {
+  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*|_[^_\n]+_)/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > last) parent.append(document.createTextNode(text.slice(last, start)));
+    const token = match[0];
+    if (token.startsWith("**")) {
+      const strong = document.createElement("strong");
+      strong.textContent = token.slice(2, -2);
+      parent.append(strong);
+    } else if (token.startsWith("`")) {
+      const code = document.createElement("code");
+      code.textContent = token.slice(1, -1);
+      parent.append(code);
+    } else {
+      const em = document.createElement("em");
+      em.textContent = token.slice(1, -1);
+      parent.append(em);
+    }
+    last = start + token.length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+}
+
+function isBlockStart(line) {
+  const trimmed = line.trim();
+  return (
+    !trimmed ||
+    trimmed.startsWith("```") ||
+    /^#{1,6}\s+/.test(trimmed) ||
+    trimmed === "---" ||
+    trimmed === "***" ||
+    trimmed === "___" ||
+    /^\s*>\s?/.test(line) ||
+    /^\s*[-*•]\s+/.test(line) ||
+    /^\s*\d+[.)]\s+/.test(line)
+  );
+}
+
+function renderMarkdown(container, text) {
+  container.replaceChildren();
+  const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith("```")) {
+      index += 1;
+      const code = [];
+      while (index < lines.length && !lines[index].trim().startsWith("```")) {
+        code.push(lines[index]);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      const pre = document.createElement("pre");
+      const codeElement = document.createElement("code");
+      codeElement.textContent = code.join("\n");
+      pre.append(codeElement);
+      container.append(pre);
+      continue;
+    }
+
+    if (!trimmed) {
+      index += 1;
+      continue;
+    }
+
+    const heading = /^#{1,6}\s+(.*)$/.exec(trimmed);
+    if (heading) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "md-heading";
+      renderInline(paragraph, heading[1]);
+      container.append(paragraph);
+      index += 1;
+      continue;
+    }
+
+    if (trimmed === "---" || trimmed === "***" || trimmed === "___") {
+      container.append(document.createElement("hr"));
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      const quote = document.createElement("blockquote");
+      const quoted = [];
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+        quoted.push(lines[index].replace(/^\s*>\s?/, ""));
+        index += 1;
+      }
+      renderInline(quote, quoted.join("\n"));
+      container.append(quote);
+      continue;
+    }
+
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const list = document.createElement("ul");
+      while (index < lines.length) {
+        const item = /^\s*[-*•]\s+(.*)$/.exec(lines[index]);
+        if (!item) break;
+        const entry = document.createElement("li");
+        renderInline(entry, item[1]);
+        list.append(entry);
+        index += 1;
+      }
+      container.append(list);
+      continue;
+    }
+
+    if (/^\s*\d+[.)]\s+/.test(line)) {
+      const list = document.createElement("ol");
+      const first = /^\s*(\d+)[.)]\s+/.exec(line);
+      const start = first ? Number.parseInt(first[1], 10) : 1;
+      if (Number.isFinite(start) && start > 1) list.start = start;
+      while (index < lines.length) {
+        const item = /^\s*\d+[.)]\s+(.*)$/.exec(lines[index]);
+        if (!item) break;
+        const entry = document.createElement("li");
+        renderInline(entry, item[1]);
+        list.append(entry);
+        index += 1;
+      }
+      container.append(list);
+      continue;
+    }
+
+    const paragraph = document.createElement("p");
+    const parts = [line];
+    index += 1;
+    while (index < lines.length && !isBlockStart(lines[index])) {
+      parts.push(lines[index]);
+      index += 1;
+    }
+    renderInline(paragraph, parts.join("\n"));
+    container.append(paragraph);
+  }
+}
+
+function setBubbleText(body, text) {
+  body._markdown = text ?? "";
+  renderMarkdown(body, body._markdown);
+}
+
+function appendBubbleText(body, text) {
+  body._markdown = `${body._markdown ?? ""}${text ?? ""}`;
+  renderMarkdown(body, body._markdown);
+}
+
 function addBubble(role, text = "") {
   log.querySelector(".empty")?.remove();
 
   const article = document.createElement("article");
   article.className = `bubble ${role}`;
 
-  const body = document.createElement("p");
-  body.textContent = text;
+  const body = document.createElement("div");
+  body.className = "bubble-text";
+  setBubbleText(body, text);
   article.append(body);
   log.append(article);
   scrollToEnd();
@@ -606,7 +761,7 @@ async function send(text) {
     await invoke("send_message", { text });
   } catch (error) {
     streamingBubble.parentElement.classList.remove("thinking");
-    streamingBubble.textContent = `⚠ ${describe(error)}`;
+    setBubbleText(streamingBubble, `⚠ ${describe(error)}`);
     streamingBubble.parentElement.classList.add("failed");
   } finally {
     streamingBubble = null;
@@ -703,7 +858,7 @@ async function start() {
     clearToolNote();
     if (!streamingBubble) return;
     streamingBubble.parentElement.classList.remove("thinking");
-    streamingBubble.textContent += event.payload.text;
+    appendBubbleText(streamingBubble, event.payload.text);
     scrollToEnd();
   });
 
@@ -723,7 +878,7 @@ async function start() {
     const answer = event.payload?.text ?? "";
     if (streamingBubble) {
       streamingBubble.parentElement.classList.remove("thinking");
-      if (answer) streamingBubble.textContent = answer;
+      if (answer) setBubbleText(streamingBubble, answer);
       streamingBubble = null;
     }
     setBusy(false);

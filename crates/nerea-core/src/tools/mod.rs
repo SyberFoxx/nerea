@@ -200,7 +200,9 @@ content and pages past 1 MiB."
             description: "Run a program on his machine, after he approves it. There is no \
 shell: `program` is a name from his allowlist and `args` is that program's own argv, so `;`, \
 `|` and `$(…)` are not possible. Every command opens a card with the exact argv and waits for \
-him. Deleting is only allowed inside his declared folders; `sudo` never runs."
+him. Deleting is only allowed inside his declared folders; `sudo` never runs. Use `systemctl` \
+(restart, stop, start, status, reset-failed) for services, `kill` with a PID for processes, and \
+`gio trash` with a path to move files to the reversible desktop trash instead of deleting them."
                 .to_owned(),
             parameters: json!({
                 "type": "object",
@@ -310,7 +312,8 @@ the chat."
         ToolSpec {
             name: "processes".to_owned(),
             description: "List the processes running on the machine, with CPU and memory. \
-Read-only: it never starts, stops or signals anything. Sorted by memory by default; use \
+Read-only: it never starts, stops or signals anything. To signal a process, use run_command with \
+`kill` and the PID (each command waits for his approval). Sorted by memory by default; use \
 `sort: \"cpu\"` to find what is hot, or `limit` to see more than the first 30."
                 .to_owned(),
             parameters: json!({
@@ -337,7 +340,9 @@ average, how long it has been up, and how full each disk is. Read-only."
         ToolSpec {
             name: "services".to_owned(),
             description: "Which systemd units have failed. Read-only: it reports what is \
-broken, it does not restart anything."
+broken, it does not restart anything. To restart or stop a failed unit, use run_command with \
+`systemctl restart <unit>` or `systemctl stop <unit>` (each waits for his approval); pass the unit \
+name exactly as this output prints it."
                 .to_owned(),
             parameters: json!({ "type": "object", "properties": {} }),
         },

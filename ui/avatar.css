@@ -211,6 +211,83 @@ body {
   user-select: text;
 }
 
+/* Minimal Markdown inside her bubbles: bold and italic actually render, and
+   lists and quotes do not show as a wall of asterisks. */
+.bubble-text > :first-child {
+  margin-top: 0;
+}
+
+.bubble-text > :last-child {
+  margin-bottom: 0;
+}
+
+.bubble-text p {
+  margin: 0 0 8px;
+}
+
+.bubble-text p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble-text strong,
+.bubble-text .md-heading {
+  font-weight: 700;
+  color: #f3f8fb;
+}
+
+.bubble-text em {
+  font-style: italic;
+}
+
+.bubble-text code {
+  padding: 1px 4px;
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-size: 0.9em;
+  background: #101b21;
+  border: 1px solid #24343d;
+  border-radius: 4px;
+}
+
+.bubble-text pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: pre;
+  background: #101b21;
+  border: 1px solid #24343d;
+  border-radius: 8px;
+}
+
+.bubble-text pre code {
+  padding: 0;
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+}
+
+.bubble-text ul,
+.bubble-text ol {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+
+.bubble-text li {
+  margin: 2px 0;
+}
+
+.bubble-text blockquote {
+  margin: 6px 0;
+  padding: 2px 0 2px 10px;
+  color: #c8d7de;
+  border-left: 2px solid #3c5a66;
+}
+
+.bubble-text hr {
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid #2b3c45;
+}
+
 /* The voice question: it states the cost before anything is spent. */
 .bubble.question {
   align-self: stretch;

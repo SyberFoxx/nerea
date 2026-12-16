@@ -365,8 +365,14 @@ the app fires it as a desktop notification even with the chat closed, and during
 waits for the window to end. `spotify_search` opens Spotify's own search (`spotify:search:…`) so he
 picks the track instead of her guessing. `window` gives typed Hyprland actions — list, focus,
 switch workspace, move a window — and `hyprctl` left the command allowlist — and `plan` refuses it even if an old config lists it —
-so the old `hyprctl dispatch exec` bypass is closed. The chat menu has a **Voz** toggle and an
-**Ajustes** panel to revoke any «Siempre» command and see the estimated tokens of the last turn.
+so the old `hyprctl dispatch exec` bypass is closed. `run_command` also carries the safe slices of
+three day-to-day programs, all behind the same approval card: `systemctl` (restart, stop, start,
+status and read-only queries; never poweroff, reboot, kexec or remote/system-image flags), `kill`
+(real numeric PIDs only, never PID 1 or Nerea herself) and `gio trash` (only the `trash` subcommand,
+never `--empty`, `--restore` or other gio actions) so cleaning up is reversible. Her replies render
+basic Markdown — bold, italic, inline code, code blocks, lists, quotes and headings — in the chat.
+The chat menu has a **Voz** toggle and an **Ajustes** panel to revoke any «Siempre» command and see
+the estimated tokens of the last turn.
 
 ## Design decisions
 

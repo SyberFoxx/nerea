@@ -84,6 +84,10 @@ its prose. That is deliberate: with a JSON block in the prompt a flash model wou
   `--json --full`) trusted: exact fingerprints still keep any other argv out. `hyprctl` is **not**
   in the allowlist anymore: window control is the typed `window` tool (list, focus, workspace,
   move) with validated addresses and workspace tokens, so `hyprctl dispatch exec` is unreachable.
+  `systemctl` is limited to start/stop/restart/read-only verbs and local units (no poweroff/reboot/
+  kexec, no `--host`/`--root`/`--image`); `kill` accepts numeric PIDs except PID 1 and the app's own
+  PID; `gio` accepts only `trash <path>` with no flags (no `--empty`, no `--restore`). All three
+  still open the approval card with the exact argv and `systemctl`/`kill` show a warning line.
   The chat's **Ajustes** panel lists trusted commands and calls `forget_command` to revoke one.
 - `clipboard` reads or writes the Wayland clipboard as a typed action (`read` / `write`), with no
   approval card: the model never names a program, so reading what he already copied costs no card.

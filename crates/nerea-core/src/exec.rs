@@ -33,9 +33,18 @@ const CODE: &[&str] = &["cargo", "npm", "npx", "node", "python3", "make", "pip",
 
 /// The line the approval card shows, when the program deserves one.
 pub fn warning(program: &str) -> Option<&'static str> {
-    CODE.contains(&program).then_some(
-        "esto puede ejecutar cualquier cosa que el proyecto le pida, con tus permisos",
-    )
+    if CODE.contains(&program) {
+        return Some(
+            "esto puede ejecutar cualquier cosa que el proyecto le pida, con tus permisos",
+        );
+    }
+    match program {
+        "systemctl" => Some(
+            "puede reiniciar o parar servicios; sin root solo los que tu sesión controla",
+        ),
+        "kill" => Some("puede cerrar un proceso y perder lo que no esté guardado"),
+        _ => None,
+    }
 }
 
 /// Programs that escalate privileges. No configuration makes them runnable.
@@ -91,6 +100,9 @@ impl Tools {
                 "zip",
                 "unzip",
                 "trash-put",
+                "gio",
+                "systemctl",
+                "kill",
                 "mkdir",
                 "cp",
                 "mv",
@@ -298,6 +310,7 @@ tipada window"
     if args.iter().any(|arg| arg.contains('\0')) {
         return Err("un argumento tiene un byte nulo".to_owned());
     }
+    check_program_arguments(name, args)?;
 
     let cwd = match cwd {
         Some(dir) => {
@@ -316,6 +329,107 @@ tipada window"
     }
 
     Ok(Plan { program: name.to_owned(), args: args.to_vec(), cwd })
+}
+
+const SYSTEMCTL_VERBS: &[&str] = &[
+    "start",
+    "stop",
+    "restart",
+    "try-restart",
+    "reload",
+    "reload-or-restart",
+    "status",
+    "is-active",
+    "is-failed",
+    "show",
+    "cat",
+    "list-units",
+    "list-unit-files",
+    "reset-failed",
+];
+const SYSTEMCTL_REMOTE_PREFIXES: &[&str] = &["-h", "--host", "-m", "--machine", "--root", "--image"];
+
+/// A few programs are useful but would be too wide open with every argument
+/// they accept: systemctl could power off the machine, kill could signal
+/// anything, and gio could delete or open things instead of using the trash.
+fn check_program_arguments(program: &str, args: &[String]) -> Result<(), String> {
+    match program {
+        "systemctl" => check_systemctl(args),
+        "kill" => check_kill(args),
+        "gio" => check_gio(args),
+        _ => Ok(()),
+    }
+}
+
+fn check_systemctl(args: &[String]) -> Result<(), String> {
+    for arg in args {
+        let lowered = arg.to_ascii_lowercase();
+        let remote = SYSTEMCTL_REMOTE_PREFIXES.iter().any(|prefix| {
+            lowered == *prefix || lowered.starts_with(&format!("{prefix}="))
+        });
+        if remote {
+            return Err(format!(
+                "«{arg}» apunta a otra máquina o sistema: solo toco servicios de esta sesión"
+            ));
+        }
+    }
+
+    if let Some(verb) = args.iter().find(|arg| !arg.starts_with('-')) {
+        let verb = verb.to_ascii_lowercase();
+        if !SYSTEMCTL_VERBS.contains(&verb.as_str()) {
+            return Err(format!(
+                "systemctl «{verb}» no está permitido: puedo arrancar, parar, reiniciar o consultar servicios, no apagar la máquina"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn check_kill(args: &[String]) -> Result<(), String> {
+    let mut pids = 0usize;
+    for arg in args {
+        if arg.starts_with('-') {
+            let signal = arg.strip_prefix('-').unwrap_or_default();
+            if signal.is_empty()
+                || signal.starts_with('-')
+                || signal.len() > 16
+                || !signal.chars().all(|character| character.is_ascii_alphanumeric())
+            {
+                return Err(format!("opción de kill no permitida: «{arg}»"));
+            }
+            continue;
+        }
+
+        let pid: u32 = arg.parse().map_err(|_| {
+            format!("«{arg}» no es un PID válido: pasame el número que muestra processes")
+        })?;
+        if pid <= 1 || pid == std::process::id() {
+            return Err(format!("no voy a mandar una señal al PID {pid}"));
+        }
+        pids += 1;
+    }
+
+    if pids == 0 {
+        return Err("kill necesita el PID de un proceso".to_owned());
+    }
+    Ok(())
+}
+
+fn check_gio(args: &[String]) -> Result<(), String> {
+    if args.first().map(String::as_str) != Some("trash") {
+        return Err("a gio solo le permito «trash»: mueve a la papelera de forma reversible".to_owned());
+    }
+
+    let targets = &args[1..];
+    if targets.is_empty() {
+        return Err("falta la ruta que querés mandar a la papelera".to_owned());
+    }
+    if let Some(flag) = targets.iter().find(|arg| arg.starts_with('-')) {
+        return Err(format!(
+            "no le paso «{flag}» a gio trash: solo muevo rutas a la papelera, no la vacío ni restauro desde acá"
+        ));
+    }
+    Ok(())
 }
 
 /// Every path argument is checked twice: it may not be a credential file, and
@@ -733,5 +847,82 @@ mod tests {
         let planned = plan(&tools, "no-existe-este-programa", &[], None).expect("planned");
         let err = run(&planned, Duration::from_secs(2)).expect_err("must fail");
         assert!(err.contains("no pude ejecutar"), "{err}");
+    }
+
+    #[test]
+    fn service_and_process_tools_are_in_the_defaults() {
+        let defaults = Tools::defaults();
+        for program in ["systemctl", "kill", "gio"] {
+            assert!(defaults.allows(program), "{program}");
+        }
+        assert!(warning("systemctl").is_some());
+        assert!(warning("kill").is_some());
+        assert!(warning("gio").is_none());
+    }
+
+    #[test]
+    fn systemctl_restarts_services_but_never_powers_off_or_goes_remote() {
+        let mut tools = tools();
+        tools.allow.push("systemctl".to_owned());
+
+        assert!(plan(&tools, "systemctl", &args(&["restart", "mnt-nuevo\\x2dvol.mount"]), None).is_ok());
+        assert!(plan(&tools, "systemctl", &args(&["--user", "restart", "serve_stt"]), None).is_ok());
+        assert!(plan(&tools, "systemctl", &args(&["status", "mnt-nuevo\\x2dvol.mount"]), None).is_ok());
+        assert!(plan(&tools, "systemctl", &args(&["--failed"]), None).is_ok());
+
+        for argv in [
+            &["poweroff"][..],
+            &["reboot"],
+            &["suspend"],
+            &["isolate", "rescue.target"],
+            &["enable", "foo.service"],
+            &["--host=other", "restart", "foo"],
+            &["-H", "restart", "foo"],
+            &["--user", "kexec"],
+        ] {
+            assert!(plan(&tools, "systemctl", &args(argv), None).is_err(), "{argv:?}");
+        }
+    }
+
+    #[test]
+    fn kill_takes_a_real_pid_and_not_the_session_or_herself() {
+        let mut tools = tools();
+        tools.allow.push("kill".to_owned());
+
+        assert!(plan(&tools, "kill", &args(&["12345"]), None).is_ok());
+        assert!(plan(&tools, "kill", &args(&["-9", "12345"]), None).is_ok());
+        assert!(plan(&tools, "kill", &args(&["-TERM", "12345"]), None).is_ok());
+
+        let own = std::process::id().to_string();
+        for argv in [
+            vec!["0".to_owned()],
+            vec!["1".to_owned()],
+            vec![own],
+            vec!["not-a-pid".to_owned()],
+            vec!["-9".to_owned()],
+            vec!["--timeout".to_owned(), "10".to_owned(), "12345".to_owned()],
+            vec!["-s".to_owned(), "TERM".to_owned(), "12345".to_owned()],
+        ] {
+            assert!(plan(&tools, "kill", &argv, None).is_err(), "{argv:?}");
+        }
+    }
+
+    #[test]
+    fn gio_only_moves_paths_to_the_trash() {
+        let mut tools = tools();
+        tools.allow.push("gio".to_owned());
+        let target = "/tmp/nerea-thrash-test-archivo";
+
+        assert!(plan(&tools, "gio", &args(&["trash", target]), None).is_ok());
+        for argv in [
+            &["remove", target][..],
+            &["open", target],
+            &["trash"],
+            &["trash", "--empty"],
+            &["trash", "--restore", target],
+            &["trash", "--force", target],
+        ] {
+            assert!(plan(&tools, "gio", &args(argv), None).is_err(), "{argv:?}");
+        }
     }
 }
